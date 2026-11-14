@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>审查结果 - 启途鉴约</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#0A192F',
+            secondary: '#007BFF',
+            riskHigh: '#E63946',
+            riskMid: '#F4A261',
+            riskLow: '#2A9D8F',
+          },
+          fontFamily: {
+            sans: ['Microsoft YaHei', 'PingFang SC', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=11">
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <script src="theme.js?v=3"></script>
+  <script src="main.js?v=4"></script>
+  <script src="icon.js?v=3"></script>
+</head>
+<body class="bg-gray-50 font-sans min-h-screen">
+  <div class="main-content">
+  <!-- 加载状态 -->
+  <div id="loadingState" class="max-w-6xl mx-auto px-6 py-20 text-center">
+    <div class="inline-block w-12 h-12 border-4 border-blue-200 border-t-primary rounded-full animate-spin"></div>
+    <p class="text-gray-500 mt-4">正在加载审查报告...</p>
+  </div>
+
+  <!-- 报告主体 -->
+  <div id="reportContent" class="max-w-7xl mx-auto px-6 py-8 hidden">
+    <!-- 风险评分总卡片：纯白卡片 + 极细边框 -->
+    <div id="overview" class="bg-white border p-10 mb-10 relative overflow-hidden scroll-mt-20" style="border-color:#E2E8F0;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,0.05);">
+
+      <div class="relative flex flex-col md:flex-row items-center md:items-start">
+        <div class="relative w-32 h-32 flex-shrink-0 mb-6 md:mb-0 md:mr-8">
+          <svg class="w-32 h-32 transform -rotate-90">
+            <circle cx="64" cy="64" r="56" stroke="#EEF1F5" stroke-width="4" fill="none"/>
+            <circle id="scoreCircle" cx="64" cy="64" r="56" stroke="#E63946" stroke-width="4" fill="none"
+              stroke-dasharray="352" stroke-dashoffset="352" stroke-linecap="round" style="transition: stroke-dashoffset 1s ease;"/>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span class="text-4xl font-bold" id="riskScore" style="color:#0A192F;">--</span>
+            <span class="text-sm" id="overallRisk" style="color:#94A3B8;">--</span>
+          </div>
+        </div>
+
+        <div class="flex-1 text-center md:text-left">
+          <h1 class="text-2xl font-bold mb-2" id="summaryTitle" style="color:#0A192F;">正在分析...</h1>
+          <p class="mb-4" id="summaryDesc" style="color:#4A5568;">建议您与用人单位进一步协商确认</p>
+
+          <!-- 状态胶囊：灰色底 + 红/黄/绿圆点 -->
+          <div class="flex flex-wrap justify-center md:justify-start gap-2">
+            <div class="flex items-center space-x-2 rounded-md px-3 py-1.5" style="background:#F4F6F8;">
+              <span class="w-2 h-2 rounded-full" style="background:#E63946;"></span>
+              <span class="text-xs" style="color:#4A5568;">高风险 <strong id="highCount" style="color:#E63946;">0</strong> 项</span>
+            </div>
+            <div class="flex items-center space-x-2 rounded-md px-3 py-1.5" style="background:#F4F6F8;">
+              <span class="w-2 h-2 rounded-full" style="background:#F4A261;"></span>
+              <span class="text-xs" style="color:#4A5568;">中风险 <strong id="midCount" style="color:#F4A261;">0</strong> 项</span>
+            </div>
+            <div class="flex items-center space-x-2 rounded-md px-3 py-1.5" style="background:#F4F6F8;">
+              <span class="w-2 h-2 rounded-full" style="background:#2A9D8F;"></span>
+              <span class="text-xs" style="color:#4A5568;">低风险 <strong id="lowCount" style="color:#2A9D8F;">0</strong> 项</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="risks" class="grid grid-cols-1 lg:grid-cols-3 gap-8 scroll-mt-20">
+      <!-- 左侧：风险清单 -->
+      <div class="lg:col-span-2">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-semibold text-gray-800" id="clauseListTitle">风险条款清单</h2>
+          <div class="flex items-center space-x-2 text-sm">
+            <button class="filter-btn px-3 py-1.5 text-white" data-filter="all" style="background:#0A192F;border-radius:4px;">全部</button>
+            <button class="filter-btn px-3 py-1.5 text-gray-500 hover:bg-gray-100" data-filter="high" style="border-radius:4px;">高风险</button>
+            <button class="filter-btn px-3 py-1.5 text-gray-500 hover:bg-gray-100" data-filter="mid" style="border-radius:4px;">中风险</button>
+            <button class="filter-btn px-3 py-1.5 text-gray-500 hover:bg-gray-100" data-filter="low" style="border-radius:4px;">低风险</button>
+          </div>
+        </div>
+
+        <div id="clauseList" class="space-y-4">
+          <!-- 动态生成 -->
+        </div>
+      </div>
+
+      <!-- 右侧：合同摘要（修改建议参考） -->
+      <div id="suggestions" class="lg:col-span-1 space-y-6 scroll-mt-20">
+        <div class="bg-white rounded-xl p-5">
+          <h3 class="font-semibold text-gray-800 mb-4">合同基本信息</h3>
+          <div class="space-y-3 text-sm" id="contractInfo">
+            <!-- 动态生成 -->
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl p-5">
+          <h3 class="font-semibold text-gray-800 mb-4">各维度风险分布</h3>
+          <div class="space-y-3" id="riskDistribution">
+            <!-- 动态生成 -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI 追问区（协商话术） -->
+    <div id="negotiation" class="mt-10 scroll-mt-20">
+      <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100 flex items-center space-x-2">
+          <div class="w-8 h-8 flex items-center justify-center border border-[#E2E8F0] bg-white" style="border-radius:4px;">
+            <i data-lucide="message-circle" class="w-5 h-5" style="color:#0A192F;"></i>
+          </div>
+          <h2 class="text-lg font-semibold text-gray-800">AI 追问助手</h2>
+          <span class="text-sm text-gray-400">关于这份合同，有什么想进一步了解的？</span>
+        </div>
+
+        <div id="askHistory" class="px-6 py-4 max-h-96 overflow-y-auto space-y-4">
+          <!-- 历史问答动态生成 -->
+        </div>
+
+        <div class="px-6 py-4 border-t border-gray-100">
+          <div class="flex space-x-3">
+            <input type="text" id="askInput" placeholder="例如：试用期社保应该什么时候开始缴？"
+              class="flex-1 px-4 py-3 border border-gray-300 text-sm focus:outline-none transition" style="border-radius:4px;">
+            <button id="askBtn" class="px-6 py-3 text-white font-medium hover:shadow-md transition text-sm" style="background:#0A192F;border:1px solid #0A192F;border-radius:4px;">
+              提问
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bg-gray-800 text-gray-400 py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-6 text-center text-sm">
+      <p>启途鉴约 © 2025 · AI辅助合同风险审查与谈判决策平台</p>
+    </div>
+  </footer>
+  </div><!-- /main-content -->
+
+  <script>
+    const FILE_ID_KEY = 'qitujianyue_file_id';
+    const CLAUSE_ID_KEY = 'qitujianyue_clause_id';
+    // 从 URL query 读取 file_id，fallback 到 localStorage
+    let currentFileId = new URL(window.location.href).searchParams.get('file_id') || localStorage.getItem(FILE_ID_KEY);
+    let currentReport = null;
+    let currentFilter = 'all';
+
+    // 风险等级对应的样式
+    const RISK_STYLE = {
+      high: { label: '高风险', bg: 'bg-red-50', text: 'text-riskHigh', border: 'border-riskHigh' },
+      mid:  { label: '中风险', bg: 'bg-yellow-50', text: 'text-riskMid', border: 'border-riskMid' },
+      low:  { label: '低风险', bg: 'bg-green-50', text: 'text-riskLow', border: 'border-riskLow' },
+    };
+
+    // 页面加载：恢复报告
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (!currentFileId) {
+        document.getElementById('loadingState').innerHTML =
+          '<p class="text-gray-500">未找到合同记录，请先<a href="upload.html" class="text-primary underline">上传合同</a>。</p>';
+        return;
+      }
+      // 同步写回 localStorage 供其他页面使用
+      localStorage.setItem(FILE_ID_KEY, currentFileId);
+      await loadReport();
+      await loadAskHistory();
+      bindAskEvents();
+      bindFilterEvents();
+    });
+
+    async function loadReport() {
+      try {
+        const res = await fetch(`/api/report/${currentFileId}`);
+        if (!res.ok) {
+          if (res.status === 404) {
+            throw new Error('该合同尚未分析，请重新上传并分析');
+          }
+          throw new Error('加载报告失败');
+        }
+        currentReport = await res.json();
+        if (!currentReport.clauses || !currentReport.clauses.length) {
+          document.getElementById('loadingState').innerHTML =
+            '<div class="flex flex-col items-center py-16"><i data-lucide="file-x" class="w-16 h-16 text-gray-300 mb-4"></i><p class="text-gray-500 mb-4">暂无数据，请重新分析</p><a href="upload.html" class="px-4 py-2 bg-primary text-white text-sm rounded-lg hover:opacity-90 transition">重新上传分析</a></div>';
+          if (window.LucideIcon) LucideIcon.refresh();
+          return;
+        }
+        renderReport(currentReport);
+      } catch (err) {
+        document.getElementById('loadingState').innerHTML =
+          '<p class="text-red-500">' + err.message + '，请<a href="upload.html" class="text-primary underline">重新上传</a>。</p>';
+      }
+    }
+
+    function renderReport(report) {
+      document.getElementById('loadingState').classList.add('hidden');
+      document.getElementById('reportContent').classList.remove('hidden');
+
+      const highCount = report.clauses.filter(c => c.risk_level === 'high').length;
+      const midCount = report.clauses.filter(c => c.risk_level === 'mid').length;
+      const lowCount = report.clauses.filter(c => c.risk_level === 'low').length;
+
+      // 风险评分
+      document.getElementById('riskScore').textContent = report.risk_score;
+      document.getElementById('overallRisk').textContent = report.overall_risk + '风险';
+      const offset = 352 - (352 * report.risk_score / 100);
+      document.getElementById('scoreCircle').style.strokeDashoffset = offset;
+
+      // 摘要
+      document.getElementById('summaryTitle').textContent =
+        `本次审查发现 ${highCount} 项高风险条款`;
+      document.getElementById('summaryDesc').textContent =
+        '建议您与用人单位进一步协商确认，重点关注高风险条款';
+
+      document.getElementById('highCount').textContent = highCount;
+      document.getElementById('midCount').textContent = midCount;
+      document.getElementById('lowCount').textContent = lowCount;
+
+      document.getElementById('clauseListTitle').textContent =
+        `风险条款清单（共 ${report.clauses.length} 处待关注）`;
+
+      // 字段
+      const fields = report.fields || {};
+
+      renderClauseList(report.clauses);
+      renderContractInfo(fields, report.clauses);
+      renderRiskDistribution(report.clauses);
+    }
+
+    function renderClauseList(clauses) {
+      const filtered = currentFilter === 'all'
+        ? clauses
+        : clauses.filter(c => c.risk_level === currentFilter);
+
+      const container = document.getElementById('clauseList');
+      if (filtered.length === 0) {
+        container.innerHTML = '<p class="text-gray-400 text-sm text-center py-8">暂无该等级的风险条款</p>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(c => {
+        const style = RISK_STYLE[c.risk_level];
+        const borderColor = c.risk_level === 'high' ? '#E63946' : c.risk_level === 'mid' ? '#F4A261' : '#2A9D8F';
+        const tagBg = c.risk_level === 'high' ? 'rgba(230,57,70,.08)' : c.risk_level === 'mid' ? 'rgba(244,162,97,.08)' : 'rgba(42,157,143,.08)';
+        return `
+          <a href="detail.html?file_id=${encodeURIComponent(currentFileId || '')}&clause_id=${c.id}" class="clause-item block bg-white p-5 hover:shadow-md transition group" data-id="${c.id}" style="border:1px solid #E2E8F0;border-left:2px solid ${borderColor};border-radius:6px;">
+            <div class="flex items-start justify-between mb-2">
+              <div class="flex items-center space-x-2">
+                <span class="px-2 py-0.5 text-xs font-medium" style="background:${tagBg};color:${borderColor};border:1px solid ${borderColor};border-radius:4px;">${style.label}</span>
+                <span class="text-xs text-gray-400">${c.clause_number || ''} ${c.category ? '· ' + c.category : ''}</span>
+              </div>
+              <i data-lucide="star" class="w-5 h-5 text-gray-300 group-hover:text-primary transition"></i>
+            </div>
+            <h3 class="font-semibold text-gray-800 mb-1 group-hover:text-primary transition">${c.title}</h3>
+            <p class="text-sm text-gray-600 line-clamp-2">${c.explanation}</p>
+          </a>
+        `;
+      }).join('');
+      LucideIcon.refresh();
+
+      // 点击条款 -> 保存 clause_id 并跳转（URL 带 file_id + clause_id）
+      container.querySelectorAll('.clause-item').forEach(el => {
+        el.addEventListener('click', (e) => {
+          e.preventDefault();
+          const id = parseInt(el.dataset.id);
+          localStorage.setItem(CLAUSE_ID_KEY, id);
+          window.location.href = `detail.html?file_id=${encodeURIComponent(currentFileId || '')}&clause_id=${id}`;
+        });
+      });
+    }
+
+    function renderContractInfo(fields, clauses) {
+      const container = document.getElementById('contractInfo');
+      const items = [
+        { label: '合同类型', value: fields.contract_type || '—' },
+        { label: '合同期限', value: fields.contract_term || '—' },
+        { label: '试用期', value: fields.probation_period || '—', risk: fields.probation_period && fields.probation_period.includes('6') ? 'riskHigh' : '' },
+        { label: '岗位', value: fields.position || '—' },
+        { label: '月薪范围', value: fields.regular_salary ? fields.regular_salary.replace('元/月', '') : '—' },
+      ];
+      container.innerHTML = items.map(it => `
+        <div class="flex justify-between">
+          <span class="text-gray-500">${it.label}</span>
+          <span class="${it.risk ? 'text-' + it.risk : 'text-gray-800'} font-medium">${it.value}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderRiskDistribution(clauses) {
+      // 按 category 统计风险等级
+      const categoryRisk = {};
+      clauses.forEach(c => {
+        const cat = c.category || '其他';
+        if (!categoryRisk[cat]) categoryRisk[cat] = { high: 0, mid: 0, low: 0 };
+        categoryRisk[cat][c.risk_level]++;
+      });
+
+      const container = document.getElementById('riskDistribution');
+      const lines = [];
+      Object.entries(categoryRisk).forEach(([cat, counts]) => {
+        let level = 'low', score = 30;
+        if (counts.high > 0) { level = 'high'; score = 80 + counts.high * 10; }
+        else if (counts.mid > 0) { level = 'mid'; score = 50 + counts.mid * 10; }
+        const style = RISK_STYLE[level];
+        lines.push(`
+          <div>
+            <div class="flex justify-between text-sm mb-1">
+              <span class="text-gray-600">${cat}</span>
+              <span class="${style.text} font-medium">${style.label.replace('风险', '')}</span>
+            </div>
+            <div class="w-full h-2 bg-gray-100 rounded-full">
+              <div class="h-full ${style.border.replace('border-', 'bg-')} rounded-full" style="width: ${Math.min(score, 100)}%"></div>
+            </div>
+          </div>
+        `);
+      });
+      container.innerHTML = lines.join('') || '<p class="text-gray-400 text-sm">暂无数据</p>';
+    }
+
+    function bindFilterEvents() {
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentFilter = btn.dataset.filter;
+          document.querySelectorAll('.filter-btn').forEach(b => {
+            b.classList.remove('text-white');
+            b.style.background = '';
+            b.classList.add('text-gray-500', 'hover:bg-gray-100');
+          });
+          btn.classList.add('text-white');
+          btn.classList.remove('text-gray-500', 'hover:bg-gray-100');
+          btn.style.background = '#0A192F';
+          if (currentReport) renderClauseList(currentReport.clauses);
+        });
+      });
+    }
+
+    // ---- AI 追问 ----
+    function bindAskEvents() {
+      const btn = document.getElementById('askBtn');
+      const input = document.getElementById('askInput');
+      btn.addEventListener('click', submitAsk);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') submitAsk();
+      });
+    }
+
+    async function submitAsk() {
+      const input = document.getElementById('askInput');
+      const question = input.value.trim();
+      if (!question) return;
+      input.value = '';
+
+      // 显示用户问题
+      appendAskBubble('user', question);
+      const loadingEl = appendAskBubble('ai', '正在思考...', true);
+
+      try {
+        const token = localStorage.getItem('qitujianyue_token');
+        const res = await fetch('/api/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': 'Bearer ' + token } : {}) },
+          body: JSON.stringify({ file_id: currentFileId, question }),
+        });
+        if (!res.ok) throw new Error('提问失败');
+        const data = await res.json();
+        loadingEl.innerHTML = buildThinkPanel(data) + formatAnswer(data.answer);
+      } catch (err) {
+        loadingEl.innerHTML = '<span class="text-red-500">提问失败，请稍后重试</span>';
+      }
+    }
+
+    // DeepSeek 风格思考面板：灰色小字「已深度思考（用时 X 秒）」折叠面板，
+    // 展开后内嵌「原始数据（JSON）」二级折叠（无 reasoning 但有 raw 时也展示）
+    function buildThinkPanel(data) {
+      if (!data) return '';
+      const hasReasoning = data.reasoning && data.reasoning.trim().length >= 10;
+      const secs = data.raw && typeof data.raw.reasoning_seconds === 'number' ? data.raw.reasoning_seconds : null;
+      const title = secs != null ? `已深度思考（用时 ${secs} 秒）` : '已深度思考';
+      const rawJson = data.raw ? JSON.stringify(data.raw, null, 2) : '';
+      if (!hasReasoning && !rawJson) return '';
+      const thinkBody = hasReasoning
+        ? `<div style="padding:8px 12px;border-top:1px solid #E2E8F0;font-size:12.5px;line-height:1.7;color:#475569;">${formatAnswer(data.reasoning)}</div>`
+        : '';
+      return `
+        <details class="ds-think" style="margin:0 0 8px;border:1px solid #E2E8F0;border-radius:8px;">
+          <summary style="display:flex;align-items:center;gap:6px;padding:7px 12px;font-size:12px;color:#64748B;cursor:pointer;list-style:none;user-select:none;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v13"/></svg>
+            ${escapeHtml(title)}
+            <span style="margin-left:6px;color:#94A3B8;font-size:11px;">展开查看思考过程</span>
+          </summary>
+          ${thinkBody}
+          ${rawJson ? `<details style="border-top:1px solid #E2E8F0;">
+            <summary style="display:flex;align-items:center;gap:6px;padding:7px 12px;font-size:12px;color:#64748B;cursor:pointer;list-style:none;">原始数据（JSON）</summary>
+            <pre style="margin:0;padding:10px 12px;font-size:11px;line-height:1.6;color:#475569;white-space:pre-wrap;word-break:break-all;max-height:260px;overflow-y:auto;">${escapeHtml(rawJson)}</pre>
+          </details>` : ''}
+        </details>`;
+    }
+
+    function appendAskBubble(role, content, isLoading) {
+      const container = document.getElementById('askHistory');
+      const isUser = role === 'user';
+      const div = document.createElement('div');
+      div.className = 'flex ' + (isUser ? 'justify-end' : 'justify-start');
+      div.innerHTML = isUser
+        ? `<div class="max-w-[80%] text-white px-4 py-3 text-sm whitespace-pre-wrap" style="background:#0A192F;border-radius:6px;border-top-right-radius:2px;">${escapeHtml(content)}</div>`
+        : `<div class="max-w-[80%] bg-gray-50 text-gray-700 px-4 py-3 text-sm" style="border-radius:6px;border-top-left-radius:2px;"><div class="loading-content">${content}</div></div>`;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+      return div.querySelector('.loading-content') || div;
+    }
+
+    // 轻量 Markdown 渲染：先 HTML 转义（防 XSS），再把常见 markdown 符号转为可读样式，
+    // 确保 **加粗**、# 标题、- 列表、`代码` 等符号不会原样裸露在回复里
+    function formatAnswer(answer) {
+      if (answer == null) return '';
+      // 模型偶尔把换行写成字面量 "\n"（反斜杠+n），先还原成真实换行再渲染
+      let s = String(answer);
+      // 处理双重转义 \\n → 先还原双斜杠，再还原单斜杠
+      s = s.replace(/\\\\n/g, '\n').replace(/\\n/g, '\n').replace(/\\\\r/g, '\r').replace(/\\r/g, '\r').replace(/\\t/g, '\t');
+      // 兜底：清除未被还原的孤立转义序列（如 \n 被防 XSS 转义后的残留）
+      s = s.replace(/(?<!\\)\\(?=[^\\nrtbfav])/g, '');
+
+      let html = escapeHtml(s);
+      // 代码块围栏（``` 或 ```lang）直接去掉围栏线
+      html = html.replace(/```[^\n]*\n?/g, '');
+      // 行内代码
+      html = html.replace(/`([^`\n]+?)`/g,
+        '<code style="font-family:Consolas,monospace;background:rgba(99,102,241,.1);padding:1px 5px;border-radius:4px;font-size:12px;">$1</code>');
+      // 标题：行首 #/##/### 等去掉
+      html = html.replace(/^\s*#{1,6}\s*/gm, '');
+      // 加粗 **文字** / __文字__
+      html = html.replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>');
+      html = html.replace(/__([^_\n]+?)__/g, '<strong>$1</strong>');
+      // 斜体 *文字*
+      html = html.replace(/(^|[^\n*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>');
+      // 列表项：行首 - / + 转成项目符号
+      html = html.replace(/^\s*[-+]\s+/gm, '• ');
+      // 清除残留的孤立星号、markdown 引用符号 >
+      html = html.replace(/\*+/g, '').replace(/^\s*&gt;\s*/gm, '');
+      // \r\n 和 \r 统一为 \n，再转 <br>
+      html = html.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      return html.replace(/\n/g, '<br>');
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    async function loadAskHistory() {
+      try {
+        const token = localStorage.getItem('qitujianyue_token');
+        const res = await fetch(`/api/ask/history/${currentFileId}`, {
+          headers: { ...(token ? { 'Authorization': 'Bearer ' + token } : {}) },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const container = document.getElementById('askHistory');
+        if (!data.history || data.history.length === 0) {
+          container.innerHTML = '<p class="text-gray-400 text-sm text-center py-4">暂无追问记录，开始提问吧～</p>';
+          return;
+        }
+        container.innerHTML = data.history.map(h => `
+          <div class="flex justify-end mb-3">
+            <div class="max-w-[80%] text-white px-4 py-3 text-sm whitespace-pre-wrap" style="background:#0A192F;border-radius:6px;border-top-right-radius:2px;">${escapeHtml(h.question)}</div>
+          </div>
+          <div class="flex justify-start">
+            <div class="max-w-[80%] bg-gray-50 text-gray-700 px-4 py-3 text-sm" style="border-radius:6px;border-top-left-radius:2px;">${formatAnswer(h.answer)}</div>
+          </div>
+        `).join('');
+        container.scrollTop = container.scrollHeight;
+      } catch (e) {
+        // 忽略历史加载错误
+      }
+    }
+    // ============ AOS 初始化 ============
+    if (window.AOS) { AOS.init({ duration: 700, easing: 'ease-out-cubic', once: true, offset: 80 }); }
+  </script>
+  <script src="nav.js"></script>
+  <script>
+    // 侧栏 = 功能中心层级菜单：本页功能自动展开小分支，其余功能仅显示入口
+    // 风险条款清单下的三个分支 → 跳转到条款详情页对应 Tab（复用最近查看的条款）
+    (function () {
+      const clauseId = localStorage.getItem('qitujianyue_clause_id') || '';
+      const detailBase = 'detail.html?file_id=' + encodeURIComponent(currentFileId || '') + '&clause_id=' + encodeURIComponent(clauseId);
+      window.__SIDEBAR_CONFIG__ = {
+        title: '功能中心',
+        subtitle: '合同审查全流程',
+        historyList: false,
+        items: [
+          { label: '快速合同审查', short: '快速审查', href: 'upload.html', icon: 'upload' },
+          { label: '风险详情', href: 'result.html', icon: 'shield', open: true, children: [
+            { label: '风险条款清单', href: '#risks', icon: 'alert', active: true, open: true, children: [
+              { label: '通俗解读', href: detailBase + '&tab=interpret', icon: 'info' },
+              { label: '风险说明', href: detailBase + '&tab=risk', icon: 'alert' },
+              { label: '协商方案', href: detailBase + '&tab=negotiate', icon: 'compare' },
+            ]},
+            { label: 'AI 追问助手', href: '#negotiation', icon: 'msg' },
+          ]},
+          { label: '导出报告', href: 'report.html', icon: 'doc' },
+          { label: '多合同对比', href: 'compare.html', icon: 'compare' },
+        ],
+      };
+    })();
+  </script>
+  <script src="sidebar.js?v=9"></script>
+  <script>LucideIcon.init();</script>
+</body>
+</html>

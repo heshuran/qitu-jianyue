@@ -1,0 +1,230 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工作台 · 启途鉴约</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#0A192F',
+            secondary: '#007BFF',
+            riskHigh: '#E63946',
+            riskMid: '#F4A261',
+            riskLow: '#2A9D8F',
+          },
+          fontFamily: { sans: ['Microsoft YaHei', 'PingFang SC', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css?v=11">
+  <script src="theme.js?v=3"></script>
+  <script src="main.js?v=4"></script>
+  <script src="icon.js?v=3"></script>
+</head>
+<body class="bg-gray-50 font-sans min-h-screen">
+  <!-- 导航栏占位（nav.js 注入） -->
+  <nav id="globalNav"></nav>
+
+  <!-- 工作台首页主区域：概览 + 快速入口 + 最近 Run -->
+  <div class="main-content">
+    <div class="max-w-7xl mx-auto px-6 py-8" id="workbenchHome">
+
+      <!-- 欢迎区 -->
+      <section class="mb-8">
+        <h1 class="text-2xl font-semibold text-gray-800 mb-1">工作台</h1>
+        <p class="text-sm text-gray-500">从这里开始一次合同审查，或继续未完成的 Run。</p>
+      </section>
+
+      <!-- 快速入口卡片：只保留 Agent 深度审查入口，其他入口归功能中心 -->
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+        <a href="run-console.html" class="block p-5 bg-white rounded-xl border border-gray-100 hover:border-primary hover:shadow-md transition group">
+          <div class="flex items-center mb-3">
+            <span class="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center group-hover:scale-105 transition">
+              <i data-lucide="sparkles" class="w-5 h-5"></i>
+            </span>
+            <span class="ml-3 text-xs text-gray-400 uppercase tracking-wide">深度审查</span>
+          </div>
+          <h3 class="text-base font-semibold text-gray-800 mb-1">启动 Agent 深度审查</h3>
+          <p class="text-xs text-gray-500">Agent 自动规划流程，每个工具调用可审批可追问，全程可追溯可恢复。</p>
+        </a>
+
+        <a href="history.html" class="block p-5 bg-white rounded-xl border border-gray-100 hover:border-primary hover:shadow-md transition group">
+          <div class="flex items-center mb-3">
+            <span class="w-10 h-10 rounded-lg bg-secondary/15 text-secondary flex items-center justify-center group-hover:scale-105 transition">
+              <i data-lucide="history" class="w-5 h-5"></i>
+            </span>
+            <span class="ml-3 text-xs text-gray-400 uppercase tracking-wide">历史</span>
+          </div>
+          <h3 class="text-base font-semibold text-gray-800 mb-1">最近审查记录</h3>
+          <p class="text-xs text-gray-500">查看历史 Run，点击任意一条可恢复到 Run 控制台继续操作。</p>
+        </a>
+      </section>
+
+      <!-- 工作台 vs 功能中心：差异说明 -->
+      <section class="mb-8 p-4 bg-gradient-to-r from-primary/5 to-secondary/5 rounded-xl border border-primary/10">
+        <div class="flex items-start gap-3">
+          <i data-lucide="info" class="w-4 h-4 text-primary mt-0.5 flex-shrink-0"></i>
+          <div class="text-xs text-gray-600 leading-relaxed">
+            <strong class="text-gray-800">工作台</strong>专注 Agent 深度审查：多步骤流程、工具调用审批、追问记忆、全程可恢复。<br>
+            <strong class="text-gray-800">功能中心 · 快速合同审查</strong>适合一次性出报告：上传后直接 OCR + 字段抽取 + 风险评分，无需人工干预。
+          </div>
+        </div>
+      </section>
+
+      <!-- 统计概览 -->
+      <section class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8" id="wbStats">
+        <div class="p-4 bg-white rounded-xl border border-gray-100">
+          <div class="text-xs text-gray-400">总 Run 数</div>
+          <div class="text-2xl font-semibold text-gray-800 mt-1" data-stat="total">—</div>
+        </div>
+        <div class="p-4 bg-white rounded-xl border border-gray-100">
+          <div class="text-xs text-gray-400">已完成</div>
+          <div class="text-2xl font-semibold text-riskLow mt-1" data-stat="completed">—</div>
+        </div>
+        <div class="p-4 bg-white rounded-xl border border-gray-100">
+          <div class="text-xs text-gray-400">进行中</div>
+          <div class="text-2xl font-semibold text-primary mt-1" data-stat="running">—</div>
+        </div>
+        <div class="p-4 bg-white rounded-xl border border-gray-100">
+          <div class="text-xs text-gray-400">失败 / 取消</div>
+          <div class="text-2xl font-semibold text-riskHigh mt-1" data-stat="failed">—</div>
+        </div>
+      </section>
+
+      <!-- 最近 Run 列表 -->
+      <section>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-semibold text-gray-800">最近审查</h2>
+          <a href="history.html" class="text-xs text-primary hover:underline">查看全部 →</a>
+        </div>
+        <div class="bg-white rounded-xl border border-gray-100 overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+              <tr>
+                <th class="px-4 py-3 text-left">目标</th>
+                <th class="px-4 py-3 text-left">状态</th>
+                <th class="px-4 py-3 text-left">耗时</th>
+                <th class="px-4 py-3 text-left">创建时间</th>
+                <th class="px-4 py-3 text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="wbRunsBody">
+              <tr><td colspan="5" class="px-4 py-8 text-center text-gray-400">加载中…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- 侧边栏配置：工作台首页菜单（仅 Agent 相关项） -->
+  <script>
+    window.__SIDEBAR_CONFIG__ = {
+      title: '工作台',
+      subtitle: 'Agent 深度审查',
+      items: [
+        { label: '工作台首页', href: 'workbench.html', icon: 'chart', active: true },
+        { label: 'Run 控制台', href: 'run-console.html', icon: 'sparkles' },
+      ],
+    };
+  </script>
+  <script src="nav.js?v=9"></script>
+  <script src="sidebar.js?v=9"></script>
+  <script>
+    /* 工作台首页：拉取最近 Run 列表与统计 */
+    (function () {
+      const TOKEN_KEY = 'qitujianyue_token';
+      function authHeader() {
+        const t = localStorage.getItem(TOKEN_KEY);
+        return t ? { 'Authorization': 'Bearer ' + t } : {};
+      }
+      function escapeHtml(s) {
+        if (s == null) return '';
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      }
+      function formatElapsed(ms) {
+        if (!ms || ms < 0) return '—';
+        const s = Math.floor(ms / 1000);
+        if (s < 60) return s + 's';
+        const m = Math.floor(s / 60);
+        if (m < 60) return m + 'm' + (s % 60) + 's';
+        return Math.floor(m / 60) + 'h' + (m % 60) + 'm';
+      }
+      function formatTime(iso) {
+        if (!iso) return '—';
+        try {
+          const d = new Date(iso);
+          return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' +
+                 String(d.getDate()).padStart(2,'0') + ' ' +
+                 String(d.getHours()).padStart(2,'0') + ':' +
+                 String(d.getMinutes()).padStart(2,'0');
+        } catch (e) { return iso; }
+      }
+      const STATUS_LABEL = {
+        planning: '规划中', waiting_plan_approval: '待批准计划',
+        executing: '执行中', waiting_tool_approval: '等待审批',
+        generating: '生成产物', completed: '已完成',
+        failed: '失败', paused: '已暂停', cancelled: '已取消',
+        awaiting_approval: '等待审批', stopped: '已取消',
+      };
+      const STATUS_COLOR = {
+        planning: 'text-primary', waiting_plan_approval: 'text-riskMid',
+        executing: 'text-primary', waiting_tool_approval: 'text-riskMid',
+        generating: 'text-primary', completed: 'text-riskLow',
+        failed: 'text-riskHigh', paused: 'text-gray-500',
+        cancelled: 'text-gray-500', awaiting_approval: 'text-riskMid',
+        stopped: 'text-gray-500',
+      };
+
+      fetch('/api/agent/runs?limit=10', { headers: authHeader() })
+        .then(r => r.json())
+        .then(data => {
+          const items = data.items || [];
+          // 更新统计
+          const stats = { total: items.length, completed: 0, running: 0, failed: 0 };
+          items.forEach(it => {
+            if (it.status === 'completed') stats.completed++;
+            else if (['failed', 'cancelled', 'stopped'].includes(it.status)) stats.failed++;
+            else stats.running++;
+          });
+          document.querySelectorAll('[data-stat]').forEach(el => {
+            const k = el.dataset.stat;
+            el.textContent = stats[k] != null ? stats[k] : '—';
+          });
+          // 渲染表格
+          const body = document.getElementById('wbRunsBody');
+          if (!items.length) {
+            body.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-gray-400">还没有 Run，点击"启动 Agent 审查"开始第一次审查</td></tr>';
+            return;
+          }
+          body.innerHTML = items.map(it => {
+            const label = STATUS_LABEL[it.status] || it.status;
+            const color = STATUS_COLOR[it.status] || 'text-gray-500';
+            const resume = ['planning','waiting_plan_approval','executing','waiting_tool_approval','generating','paused','awaiting_approval'].includes(it.status);
+            const action = resume
+              ? `<a href="run-console.html?run_id=${encodeURIComponent(it.run_id)}" class="text-primary hover:underline">继续 →</a>`
+              : `<a href="run-console.html?run_id=${encodeURIComponent(it.run_id)}" class="text-gray-500 hover:underline">查看 →</a>`;
+            return `<tr class="border-t border-gray-50 hover:bg-gray-50">
+              <td class="px-4 py-3 text-gray-800">${escapeHtml(it.goal)}</td>
+              <td class="px-4 py-3"><span class="${color} font-medium">${escapeHtml(label)}</span></td>
+              <td class="px-4 py-3 text-gray-600 font-mono text-xs">${formatElapsed(it.elapsed_ms)}</td>
+              <td class="px-4 py-3 text-gray-500 text-xs">${formatTime(it.created_at)}</td>
+              <td class="px-4 py-3 text-right">${action}</td>
+            </tr>`;
+          }).join('');
+          if (window.LucideIcon) LucideIcon.refresh();
+        })
+        .catch(e => {
+          const body = document.getElementById('wbRunsBody');
+          if (body) body.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-riskHigh">加载失败：${escapeHtml(e.message)}</td></tr>`;
+        });
+    })();
+  </script>
+</body>
+</html>

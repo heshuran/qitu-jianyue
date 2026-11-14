@@ -1,0 +1,24 @@
+# 环境变量与密钥
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# 项目运行产物
+data/qitujianyue.db
+data/chroma/
+uploads/
+backend/llm_cache/
+
+# Gitee 上传排除
+.deps/
+.idea/
+server.log
+server.err

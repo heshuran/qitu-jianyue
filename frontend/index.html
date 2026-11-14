@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>启途鉴约 - AI辅助合同风险审查与谈判决策平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#764ba2',
+            secondary: '#667eea',
+            riskHigh: '#E63946',
+            riskMid: '#F4A261',
+            riskLow: '#2A9D8F',
+          },
+          fontFamily: {
+            sans: ['Microsoft YaHei', 'PingFang SC', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css?v=11">
+  <script src="theme.js?v=3"></script>
+  <script src="main.js?v=4"></script>
+  <script src="icon.js?v=3"></script>
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <style>
+    /* === 清晰入场 → 滚动变模糊（参照首屏丝滑动效） === */
+    .scroll-item { will-change: transform, opacity, filter; transform: translateZ(0); }
+    /* 首屏入场初始状态：模糊 + 下移 + 透明 */
+    .hero-item {
+      opacity: 0;
+      transform: translateY(80px);
+      filter: blur(12px);
+      transition: opacity 1.2s ease, transform 1.5s cubic-bezier(0.34, 1.56, 0.64, 1), filter 1.2s ease;
+    }
+    /* 触发首屏入场 */
+    body.first-load .hero-item {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+    /* CSS 入场动画与 JS 滚动逻辑交接瞬间：平滑过渡防止跳变 */
+    .smooth-handover {
+      transition: transform 0.8s ease, filter 0.8s ease, opacity 0.8s ease !important;
+    }
+  </style>
+  <style>
+    /* Hero 深色粒子区 */
+    #heroCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+    #mouseCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 999; pointer-events: none; }
+    .hero-bg {
+      background:
+        radial-gradient(circle at 20% 30%, rgba(255,255,255,0.10), transparent 45%),
+        radial-gradient(circle at 80% 70%, rgba(118,75,162,0.35), transparent 50%),
+        linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    /* 向下渐变过渡到浅色 */
+    .gradient-transition {
+      background: linear-gradient(180deg,
+        #764ba2 0%,
+        #6a5a9e 15%,
+        #667eea30 35%,
+        #a78bfa08 50%,
+        #F4F6F8 60%,
+        #F4F6F8 100%);
+    }
+    /* 功能卡片 */
+    .feature-card {
+      position: relative;
+      background: rgba(255,255,255,0.8);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(10,25,47,0.12);
+      border-radius: 8px;
+      overflow: hidden;
+      transition: all .35s cubic-bezier(.4,0,.2,1);
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(0,123,255,0.3);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    }
+    /* 边框扩散粒子 */
+    .feature-card canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      opacity: 0; transition: opacity .4s ease;
+      pointer-events: none;
+    }
+    .feature-card:hover canvas { opacity: 1; }
+    /* 光晕环 */
+    .feature-card::before {
+      content: '';
+      position: absolute; inset: -1px;
+      border-radius: 8px;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(0,123,255,0.3), transparent 60%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude;
+      opacity: 0.4; transition: opacity .3s ease;
+      pointer-events: none;
+    }
+    .feature-card:hover::before { opacity: 1; }
+
+    /* 漂浮光斑 */
+    @keyframes float-slow {
+      0%,100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-20px) scale(1.05); }
+    }
+    .float-slow { animation: float-slow 8s ease-in-out infinite; }
+
+    /* 评价卡片 */
+    .review-card {
+      background: rgba(255,255,255,0.6);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(10,25,47,0.08);
+      transition: all .3s ease;
+    }
+    .review-card:hover {
+      border-color: rgba(0,123,255,0.2);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+      transform: translateY(-2px);
+    }
+    /* 滚动渐变出现 */
+    @keyframes fade-up {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .reveal { opacity: 0; }
+    .reveal.visible { animation: fade-up .7s ease both; }
+
+    /* 导航栏在深色 hero 上时的样式 */
+    .nav-on-dark { background: rgba(10,25,47,0.7); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .nav-on-dark a, .nav-on-dark span:not(.text-white) { color: rgba(255,255,255,0.75) !important; }
+    .nav-on-dark a:hover { color: #fff !important; }
+
+    /* Hero 数据环缓慢旋转 */
+    @keyframes heroRing { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    /* 信任背书 Logo 墙 */
+    .trust-logos {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 32px;
+      align-items: center;
+      justify-items: center;
+    }
+    @media (min-width: 768px) { .trust-logos { grid-template-columns: repeat(3, 1fr); } }
+    @media (min-width: 1024px) { .trust-logos { grid-template-columns: repeat(6, 1fr); } }
+    .trust-logo {
+      display: flex; align-items: center; justify-content: center;
+      height: 56px; padding: 0 16px;
+      filter: grayscale(100%) opacity(55%);
+      transition: filter .3s ease, transform .3s ease;
+      color: #4A5568;
+    }
+    .trust-logo:hover { filter: grayscale(0%) opacity(100%); transform: translateY(-2px); color: #0A192F; }
+    .trust-logo svg { width: 100%; max-height: 32px; }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Microsoft YaHei, PingFang SC, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.invisible{visibility:hidden}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.bottom-1\/4{bottom:25%}.bottom-8{bottom:2rem}.left-1\/2{left:50%}.left-1\/4{left:25%}.right-1\/4{right:25%}.top-1\/4{top:25%}.left-0{left:0px}.right-0{right:0px}.top-0{top:0px}.top-full{top:100%}.z-10{z-index:10}.z-\[60\]{z-index:60}.z-\[70\]{z-index:70}.mx-auto{margin-left:auto;margin-right:auto}.mb-10{margin-bottom:2.5rem}.mb-16{margin-bottom:4rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.mb-8{margin-bottom:2rem}.ml-4{margin-left:1rem}.mt-2{margin-top:0.5rem}.mt-8{margin-top:2rem}.mt-1{margin-top:0.25rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-12{height:3rem}.h-16{height:4rem}.h-2{height:0.5rem}.h-6{height:1.5rem}.h-72{height:18rem}.h-8{height:2rem}.h-96{height:24rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.max-h-\[70vh\]{max-height:70vh}.min-h-screen{min-height:100vh}.w-12{width:3rem}.w-16{width:4rem}.w-2{width:0.5rem}.w-6{width:1.5rem}.w-72{width:18rem}.w-8{width:2rem}.w-96{width:24rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-56{width:14rem}.max-w-6xl{max-width:72rem}.max-w-lg{max-width:32rem}.max-w-7xl{max-width:80rem}.flex-shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-y-1{--tw-translate-y:0.25rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes bounce{0%, 100%{transform:translateY(-25%);animation-timing-function:cubic-bezier(0.8,0,1,1)}50%{transform:none;animation-timing-function:cubic-bezier(0,0,0.2,1)}}.animate-bounce{animation:bounce 1s infinite}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-8{gap:2rem}.space-x-2 > :not([hidden]) ~ :not([hidden]){--tw-space-x-reverse:0;margin-right:calc(0.5rem * var(--tw-space-x-reverse));margin-left:calc(0.5rem * calc(1 - var(--tw-space-x-reverse)))}.space-x-4 > :not([hidden]) ~ :not([hidden]){--tw-space-x-reverse:0;margin-right:calc(1rem * var(--tw-space-x-reverse));margin-left:calc(1rem * calc(1 - var(--tw-space-x-reverse)))}.space-x-1 > :not([hidden]) ~ :not([hidden]){--tw-space-x-reverse:0;margin-right:calc(0.25rem * var(--tw-space-x-reverse));margin-left:calc(0.25rem * calc(1 - var(--tw-space-x-reverse)))}.space-x-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-x-reverse:0;margin-right:calc(0.625rem * var(--tw-space-x-reverse));margin-left:calc(0.625rem * calc(1 - var(--tw-space-x-reverse)))}.space-x-3 > :not([hidden]) ~ :not([hidden]){--tw-space-x-reverse:0;margin-right:calc(0.75rem * var(--tw-space-x-reverse));margin-left:calc(0.75rem * calc(1 - var(--tw-space-x-reverse)))}.space-x-6 > :not([hidden]) ~ :not([hidden]){--tw-space-x-reverse:0;margin-right:calc(1.5rem * var(--tw-space-x-reverse));margin-left:calc(1.5rem * calc(1 - var(--tw-space-x-reverse)))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-xl{border-radius:0.75rem}.rounded-lg{border-radius:0.5rem}.border{border-width:1px}.border-t{border-top-width:1px}.border-white\/15{border-color:rgb(255 255 255 / 0.15)}.border-white\/20{border-color:rgb(255 255 255 / 0.2)}.border-gray-100{--tw-border-opacity:1;border-color:rgb(243 244 246 / var(--tw-border-opacity, 1))}.bg-gray-900{--tw-bg-opacity:1;background-color:rgb(17 24 39 / var(--tw-bg-opacity, 1))}.bg-green-400{--tw-bg-opacity:1;background-color:rgb(74 222 128 / var(--tw-bg-opacity, 1))}.bg-primary\/20{background-color:rgb(137 124 211 / 0.2)}.bg-secondary\/20{background-color:rgb(136 175 216 / 0.2)}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/90{background-color:rgb(255 255 255 / 0.9)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-primary{--tw-gradient-from:#897CD3 var(--tw-gradient-from-position);--tw-gradient-to:rgb(137 124 211 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-riskLow{--tw-gradient-from:#22c55e var(--tw-gradient-from-position);--tw-gradient-to:rgb(34 197 94 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-riskMid{--tw-gradient-from:#f59e0b var(--tw-gradient-from-position);--tw-gradient-to:rgb(245 158 11 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-secondary{--tw-gradient-from:#88AFD8 var(--tw-gradient-from-position);--tw-gradient-to:rgb(136 175 216 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.to-blue-400{--tw-gradient-to:#60a5fa var(--tw-gradient-to-position)}.to-green-400{--tw-gradient-to:#4ade80 var(--tw-gradient-to-position)}.to-orange-400{--tw-gradient-to:#fb923c var(--tw-gradient-to-position)}.to-purple-400{--tw-gradient-to:#c084fc var(--tw-gradient-to-position)}.to-secondary{--tw-gradient-to:#88AFD8 var(--tw-gradient-to-position)}.bg-clip-text{-webkit-background-clip:text;background-clip:text}.p-10{padding:2.5rem}.p-8{padding:2rem}.p-1\.5{padding:0.375rem}.p-2{padding:0.5rem}.px-4{padding-left:1rem;padding-right:1rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.px-8{padding-left:2rem;padding-right:2rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-24{padding-top:6rem;padding-bottom:6rem}.py-4{padding-top:1rem;padding-bottom:1rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.text-center{text-align:center}.font-sans{font-family:Microsoft YaHei, PingFang SC, sans-serif}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-5xl{font-size:3rem;line-height:1}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.text-gray-400{--tw-text-opacity:1;color:rgb(156 163 175 / var(--tw-text-opacity, 1))}.text-gray-500{--tw-text-opacity:1;color:rgb(107 114 128 / var(--tw-text-opacity, 1))}.text-gray-600{--tw-text-opacity:1;color:rgb(75 85 99 / var(--tw-text-opacity, 1))}.text-gray-800{--tw-text-opacity:1;color:rgb(31 41 55 / var(--tw-text-opacity, 1))}.text-transparent{color:transparent}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-white\/40{color:rgb(255 255 255 / 0.4)}.text-white\/50{color:rgb(255 255 255 / 0.5)}.text-white\/70{color:rgb(255 255 255 / 0.7)}.text-white\/80{color:rgb(255 255 255 / 0.8)}.text-primary{--tw-text-opacity:1;color:rgb(137 124 211 / var(--tw-text-opacity, 1))}.opacity-0{opacity:0}.opacity-50{opacity:0.5}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.blur-3xl{--tw-blur:blur(64px);filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur{--tw-backdrop-blur:blur(8px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-200{transition-duration:200ms}.hover\:scale-105:hover{--tw-scale-x:1.05;--tw-scale-y:1.05;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:bg-white\/20:hover{background-color:rgb(255 255 255 / 0.2)}.hover\:bg-gray-100:hover{--tw-bg-opacity:1;background-color:rgb(243 244 246 / var(--tw-bg-opacity, 1))}.hover\:bg-primary\/5:hover{background-color:rgb(137 124 211 / 0.05)}.hover\:text-white\/70:hover{color:rgb(255 255 255 / 0.7)}.hover\:text-primary:hover{--tw-text-opacity:1;color:rgb(137 124 211 / var(--tw-text-opacity, 1))}.hover\:shadow-lg:hover{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.hover\:shadow-primary\/50:hover{--tw-shadow-color:rgb(137 124 211 / 0.5);--tw-shadow:var(--tw-shadow-colored)}.group\/item:hover .group-hover\/item\:text-primary{--tw-text-opacity:1;color:rgb(137 124 211 / var(--tw-text-opacity, 1))}@media (min-width: 640px){.sm\:inline{display:inline}}@media (min-width: 768px){.md\:flex{display:flex}.md\:hidden{display:none}.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.md\:text-2xl{font-size:1.5rem;line-height:2rem}.md\:text-4xl{font-size:2.25rem;line-height:2.5rem}.md\:text-7xl{font-size:4.5rem;line-height:1}}</style><script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script></head>
+<body class="font-sans">
+      <nav id="globalNav" class="top-0 z-[60] bg-white/90 backdrop-blur-md shadow-sm fixed left-0 right-0" style="background: rgba(10, 25, 47, 0.7); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255, 255, 255, 0.06);">
+        <!-- 流光线条 -->
+        <div style="position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#007BFF,#0A192F,transparent);background-size:200% 100%;animation:navFlow 6s linear infinite;"></div>
+        <div class="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
+          <div class="flex items-center space-x-6">
+            <a href="index.html" class="flex items-center space-x-3 flex-shrink-0" style="color: rgba(255, 255, 255, 0.8);">
+              <img src="logo.png" alt="启途鉴约" class="w-10 h-10 rounded-lg object-contain">
+              <span class="text-2xl font-black bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent hidden sm:inline" style="font-family:'PingFang SC','Microsoft YaHei',sans-serif;letter-spacing:1px;color: rgba(255, 255, 255, 0.8);">启途鉴约</span>
+            </a>
+            <div class="hidden md:flex items-center space-x-1">
+              <a href="index.html" class="px-3 py-2 text-sm font-medium rounded-lg transition text-primary" style="color: rgba(255, 255, 255, 0.8);">首页</a>
+          <div class="relative nav-dropdown">
+            <button class="flex items-center space-x-1 px-3 py-2 text-sm font-medium rounded-lg transition text-gray-600 hover:text-primary">
+              <span style="color: rgba(255, 255, 255, 0.8);">工作台</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-down" class="lucide lucide-chevron-down w-3.5 h-3.5 opacity-50"><path d="m6 9 6 6 6-6"></path></svg>
+            </button>
+            <div class="dropdown-menu absolute top-full left-0 mt-1 w-56 bg-white rounded-lg shadow-xl border border-gray-100 p-2 opacity-0 invisible translate-y-1 transition-all duration-200 z-[70]">
+              <a href="workbench.html" class="flex items-center space-x-2.5 px-4 py-2.5 text-sm hover:bg-primary/5 rounded-lg transition group/item">
+            <span class="text-gray-400 group-hover/item:text-primary transition"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="bar-chart-3" class="lucide lucide-bar-chart-3 w-4 h-4"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg></span>
+            <span class="text-gray-600 group-hover/item:text-primary">工作台首页</span>
+            
+          </a><a href="run-console.html" class="flex items-center space-x-2.5 px-4 py-2.5 text-sm hover:bg-primary/5 rounded-lg transition group/item">
+            <span class="text-gray-400 group-hover/item:text-primary transition"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="house" class="lucide lucide-house w-4 h-4"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span>
+            <span class="text-gray-600 group-hover/item:text-primary">Run 控制台</span>
+            
+          </a>
+            </div>
+          </div>
+          <div class="relative nav-dropdown">
+            <button class="flex items-center space-x-1 px-3 py-2 text-sm font-medium rounded-lg transition text-gray-600 hover:text-primary">
+              <span style="color: rgba(255, 255, 255, 0.8);">功能中心</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-down" class="lucide lucide-chevron-down w-3.5 h-3.5 opacity-50"><path d="m6 9 6 6 6-6"></path></svg>
+            </button>
+            <div class="dropdown-menu absolute top-full left-0 mt-1 w-56 bg-white rounded-lg shadow-xl border border-gray-100 p-2 opacity-0 invisible translate-y-1 transition-all duration-200 z-[70]">
+              <a href="upload.html" class="flex items-center space-x-2.5 px-4 py-2.5 text-sm hover:bg-primary/5 rounded-lg transition group/item">
+            <span class="text-gray-400 group-hover/item:text-primary transition"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="upload" class="lucide lucide-upload w-4 h-4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" x2="12" y1="3" y2="15"></line></svg></span>
+            <span class="text-gray-600 group-hover/item:text-primary">快速合同审查</span>
+            
+          </a><a href="result.html" class="flex items-center space-x-2.5 px-4 py-2.5 text-sm hover:bg-primary/5 rounded-lg transition group/item">
+            <span class="text-gray-400 group-hover/item:text-primary transition"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="shield-check" class="lucide lucide-shield-check w-4 h-4"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg></span>
+            <span class="text-gray-600 group-hover/item:text-primary">风险详情</span>
+            
+          </a><a href="report.html" class="flex items-center space-x-2.5 px-4 py-2.5 text-sm hover:bg-primary/5 rounded-lg transition group/item">
+            <span class="text-gray-400 group-hover/item:text-primary transition"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-text" class="lucide lucide-file-text w-4 h-4"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg></span>
+            <span class="text-gray-600 group-hover/item:text-primary">导出报告</span>
+            
+          </a><a href="compare.html" class="flex items-center space-x-2.5 px-4 py-2.5 text-sm hover:bg-primary/5 rounded-lg transition group/item">
+            <span class="text-gray-400 group-hover/item:text-primary transition"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-left-right" class="lucide lucide-arrow-left-right w-4 h-4"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg></span>
+            <span class="text-gray-600 group-hover/item:text-primary">多合同对比</span>
+            
+          </a>
+            </div>
+          </div>
+          <div class="relative nav-dropdown">
+            <button class="flex items-center space-x-1 px-3 py-2 text-sm font-medium rounded-lg transition text-gray-600 hover:text-primary">
+              <span style="color: rgba(255, 255, 255, 0.8);">法律知识库</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-down" class="lucide lucide-chevron-down w-3.5 h-3.5 opacity-50"><path d="m6 9 6 6 6-6"></path></svg>
+            </button>
+            <div class="dropdown-menu absolute top-full left-0 mt-1 w-56 bg-white rounded-lg shadow-xl border border-gray-100 p-2 opacity-0 invisible translate-y-1 transition-all duration-200 z-[70]">
+              <a href="law-library.html" class="flex items-center space-x-2.5 px-4 py-2.5 text-sm hover:bg-primary/5 rounded-lg transition group/item">
+            <span class="text-gray-400 group-hover/item:text-primary transition"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="book-open" class="lucide lucide-book-open w-4 h-4"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg></span>
+            <span class="text-gray-600 group-hover/item:text-primary">劳动合同法</span>
+            
+          </a><a href="law-library.html?cat=risk" class="flex items-center space-x-2.5 px-4 py-2.5 text-sm hover:bg-primary/5 rounded-lg transition group/item">
+            <span class="text-gray-400 group-hover/item:text-primary transition"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="triangle-alert" class="lucide lucide-triangle-alert w-4 h-4"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg></span>
+            <span class="text-gray-600 group-hover/item:text-primary">常见风险条款</span>
+            
+          </a><a href="law-library.html?cat=case" class="flex items-center space-x-2.5 px-4 py-2.5 text-sm hover:bg-primary/5 rounded-lg transition group/item">
+            <span class="text-gray-400 group-hover/item:text-primary transition"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="scale" class="lucide lucide-scale w-4 h-4"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="M7 21h10"></path><path d="M12 3v18"></path><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"></path></svg></span>
+            <span class="text-gray-600 group-hover/item:text-primary">实务案例</span>
+            
+          </a><a href="law-library.html?cat=term" class="flex items-center space-x-2.5 px-4 py-2.5 text-sm hover:bg-primary/5 rounded-lg transition group/item">
+            <span class="text-gray-400 group-hover/item:text-primary transition"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="info" class="lucide lucide-info w-4 h-4"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span>
+            <span class="text-gray-600 group-hover/item:text-primary">法律术语词典</span>
+            
+          </a>
+            </div>
+          </div>
+            </div>
+          </div>
+          <div class="flex items-center space-x-3">
+            <button class="theme-toggle" title="切换深色模式"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg></button><a href="login.html" class="px-4 py-1.5 text-sm text-white hover:shadow-lg transition" style="background:#007BFF;border:1px solid #007BFF;border-radius:4px;">登录 / 注册</a>
+            <button id="navMobileBtn" class="md:hidden p-1.5 rounded-lg hover:bg-gray-100 transition">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="menu" class="lucide lucide-menu w-5 h-5 text-gray-600"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg>
+            </button>
+          </div>
+        </div>
+        <!-- 移动端菜单 -->
+        <div id="navMobileMenu" class="md:hidden hidden border-t border-gray-100 bg-white px-6 py-4 space-y-2 max-h-[70vh] overflow-y-auto">
+          <a href="index.html" class="block px-3 py-2 text-sm text-gray-600 hover:text-primary" style="color: rgba(255, 255, 255, 0.8);">首页</a><div class="space-y-1"><p class="text-xs font-semibold text-gray-400 uppercase px-3 py-1">工作台</p><a href="workbench.html" class="flex items-center space-x-2 px-3 py-2 text-sm text-gray-600 hover:text-primary rounded-lg" style="color: rgba(255, 255, 255, 0.8);"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="bar-chart-3" class="lucide lucide-bar-chart-3 w-4 h-4"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg><span style="color: rgba(255, 255, 255, 0.8);">工作台首页</span></a><a href="run-console.html" class="flex items-center space-x-2 px-3 py-2 text-sm text-gray-600 hover:text-primary rounded-lg" style="color: rgba(255, 255, 255, 0.8);"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="house" class="lucide lucide-house w-4 h-4"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><span style="color: rgba(255, 255, 255, 0.8);">Run 控制台</span></a></div><div class="space-y-1"><p class="text-xs font-semibold text-gray-400 uppercase px-3 py-1">功能中心</p><a href="upload.html" class="flex items-center space-x-2 px-3 py-2 text-sm text-gray-600 hover:text-primary rounded-lg" style="color: rgba(255, 255, 255, 0.8);"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="upload" class="lucide lucide-upload w-4 h-4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" x2="12" y1="3" y2="15"></line></svg><span style="color: rgba(255, 255, 255, 0.8);">快速合同审查</span></a><a href="result.html" class="flex items-center space-x-2 px-3 py-2 text-sm text-gray-600 hover:text-primary rounded-lg" style="color: rgba(255, 255, 255, 0.8);"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="shield-check" class="lucide lucide-shield-check w-4 h-4"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg><span style="color: rgba(255, 255, 255, 0.8);">风险详情</span></a><a href="report.html" class="flex items-center space-x-2 px-3 py-2 text-sm text-gray-600 hover:text-primary rounded-lg" style="color: rgba(255, 255, 255, 0.8);"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-text" class="lucide lucide-file-text w-4 h-4"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><span style="color: rgba(255, 255, 255, 0.8);">导出报告</span></a><a href="compare.html" class="flex items-center space-x-2 px-3 py-2 text-sm text-gray-600 hover:text-primary rounded-lg" style="color: rgba(255, 255, 255, 0.8);"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-left-right" class="lucide lucide-arrow-left-right w-4 h-4"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg><span style="color: rgba(255, 255, 255, 0.8);">多合同对比</span></a></div><div class="space-y-1"><p class="text-xs font-semibold text-gray-400 uppercase px-3 py-1">法律知识库</p><a href="law-library.html" class="flex items-center space-x-2 px-3 py-2 text-sm text-gray-600 hover:text-primary rounded-lg" style="color: rgba(255, 255, 255, 0.8);"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="book-open" class="lucide lucide-book-open w-4 h-4"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg><span style="color: rgba(255, 255, 255, 0.8);">劳动合同法</span></a><a href="law-library.html?cat=risk" class="flex items-center space-x-2 px-3 py-2 text-sm text-gray-600 hover:text-primary rounded-lg" style="color: rgba(255, 255, 255, 0.8);"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="triangle-alert" class="lucide lucide-triangle-alert w-4 h-4"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg><span style="color: rgba(255, 255, 255, 0.8);">常见风险条款</span></a><a href="law-library.html?cat=case" class="flex items-center space-x-2 px-3 py-2 text-sm text-gray-600 hover:text-primary rounded-lg" style="color: rgba(255, 255, 255, 0.8);"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="scale" class="lucide lucide-scale w-4 h-4"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="M7 21h10"></path><path d="M12 3v18"></path><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"></path></svg><span style="color: rgba(255, 255, 255, 0.8);">实务案例</span></a><a href="law-library.html?cat=term" class="flex items-center space-x-2 px-3 py-2 text-sm text-gray-600 hover:text-primary rounded-lg" style="color: rgba(255, 255, 255, 0.8);"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="info" class="lucide lucide-info w-4 h-4"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><span style="color: rgba(255, 255, 255, 0.8);">法律术语词典</span></a></div>
+          
+        </div>
+      </nav>
+      <style>@keyframes navFlow{0%{background-position:200% 0}100%{background-position:-200% 0}}</style>
+
+  <!-- ========== 顶部导航（nav.js 自动注入） ========== -->
+
+  <!-- ========== Hero 全屏深色粒子区 ========== -->
+  <section class="relative min-h-screen flex items-center overflow-hidden hero-bg">
+    <canvas id="heroCanvas" width="693" height="710"></canvas>
+    <!-- 漂浮光斑 -->
+    <div class="absolute top-1/4 left-1/4 w-72 h-72 rounded-full blur-3xl float-slow" style="background: rgba(167,139,250,0.25);"></div>
+    <div class="absolute bottom-1/4 right-1/4 w-96 h-96 rounded-full blur-3xl float-slow" style="background: rgba(118,75,162,0.40); animation-delay:-4s"></div>
+
+    <!-- 12 列栅格左右分栏 -->
+    <div class="relative z-10 max-w-7xl mx-auto px-6 w-full grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <!-- 左侧 6 列：文案 -->
+      <div class="lg:col-span-6 text-left hero-item scroll-item" data-blur="true" data-speed="0.05">
+        <div class="inline-flex items-center space-x-2 px-4 py-1.5 bg-white/10 backdrop-blur border border-white/15 mb-6" style="border-radius:999px;">
+          <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+          <span class="text-xs text-white/70">AI 已就绪 · 上传合同即刻审查</span>
+        </div>
+
+        <div class="flex items-center space-x-4 mb-6">
+          <img src="logo.png" alt="启途鉴约" class="w-20 h-20 md:w-24 md:h-24 rounded-2xl object-contain" style="filter:drop-shadow(0 4px 20px rgba(118,75,162,0.5));">
+          <h1 class="text-5xl md:text-7xl lg:text-8xl font-black leading-tight text-white" style="font-family:'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;letter-spacing:2px;">
+            启途鉴约 <span class="text-white/50 font-light" style="letter-spacing:0.12em;">PACTPATH</span>
+          </h1>
+        </div>
+        <p class="text-2xl md:text-3xl text-white/85 mb-3 leading-snug">
+          上传合同，AI 站在你的立场
+        </p>
+        <p class="text-base text-white/55 mb-10 max-w-xl">
+          逐条扫描风险条款，用大白话翻译法律术语，提供协商话术——帮你读懂条款，更懂谈判
+        </p>
+
+        <div class="flex items-center space-x-4 mb-8">
+          <button id="ctaPrimary" class="btn-primary px-8 py-4 text-white font-medium shadow-2xl hover:shadow-[0_8px_30px_rgba(118,75,162,0.45)] hover:-translate-y-0.5 transition-all text-base" style="background:#764ba2;border-color:#764ba2;border-radius:4px;">
+            立即免费体验
+          </button>
+          <a href="#features" class="px-8 py-4 bg-white/10 backdrop-blur text-white border border-white/20 font-medium hover:bg-white/20 transition text-base" style="border-radius:4px;">
+            了解更多
+          </a>
+        </div>
+        <p class="text-xs text-white/40">支持 PDF / Word / 图片格式 · 全程加密处理 · 游客可直接上传审查</p>
+      </div>
+
+      <!-- 右侧 6 列：抽象数据流 + 安全盾牌 SVG 插图 -->
+      <div class="lg:col-span-6 hidden lg:flex justify-center items-center hero-item scroll-item" data-blur="true" data-speed="0.12">
+        <div class="relative w-full max-w-md aspect-square">
+          <!-- 外层旋转数据环 -->
+          <svg viewBox="0 0 400 400" class="absolute inset-0 w-full h-full" style="animation:heroRing 60s linear infinite;">
+            <defs>
+              <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.8"/>
+                <stop offset="100%" stop-color="#764ba2" stop-opacity="0.2"/>
+              </linearGradient>
+              <linearGradient id="shieldGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.9"/>
+                <stop offset="100%" stop-color="#764ba2" stop-opacity="0.7"/>
+              </linearGradient>
+            </defs>
+            <!-- 外圈虚线 -->
+            <circle cx="200" cy="200" r="190" fill="none" stroke="url(#ringGrad)" stroke-width="1" stroke-dasharray="4 8" opacity="0.4"/>
+            <circle cx="200" cy="200" r="170" fill="none" stroke="#a78bfa" stroke-width="1" stroke-dasharray="2 6" opacity="0.3"/>
+            <!-- 数据节点 -->
+            <g fill="#a78bfa">
+              <circle cx="200" cy="10" r="3"/>
+              <circle cx="390" cy="200" r="3"/>
+              <circle cx="200" cy="390" r="3"/>
+              <circle cx="10" cy="200" r="3"/>
+              <circle cx="335" cy="65" r="2"/>
+              <circle cx="335" cy="335" r="2"/>
+              <circle cx="65" cy="335" r="2"/>
+              <circle cx="65" cy="65" r="2"/>
+            </g>
+            <!-- 数据连接线 -->
+            <g stroke="#a78bfa" stroke-width="0.5" opacity="0.3">
+              <line x1="200" y1="10" x2="390" y2="200"/>
+              <line x1="390" y1="200" x2="200" y2="390"/>
+              <line x1="200" y1="390" x2="10" y2="200"/>
+              <line x1="10" y1="200" x2="200" y2="10"/>
+            </g>
+            <!-- 中心盾牌 -->
+            <g transform="translate(200 200)">
+              <path d="M 0 -90 L 70 -60 L 70 10 Q 70 60 0 90 Q -70 60 -70 10 L -70 -60 Z"
+                    fill="url(#shieldGrad)" stroke="#a78bfa" stroke-width="1.5" opacity="0.95"/>
+              <!-- 盾内检查标 -->
+              <path d="M -28 0 L -8 20 L 30 -20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- 盾顶数据点 -->
+              <circle cx="0" cy="-90" r="4" fill="#a78bfa"/>
+            </g>
+            <!-- 浮动数据卡片 -->
+            <g font-family="JetBrains Mono, monospace" font-size="9" fill="#a78bfa">
+              <g transform="translate(70 100)" opacity="0.7">
+                <rect x="-30" y="-10" width="60" height="20" rx="3" fill="rgba(167,139,250,0.08)" stroke="#a78bfa" stroke-width="0.5"/>
+                <text x="0" y="3" text-anchor="middle">§ 劳动法</text>
+              </g>
+              <g transform="translate(330 300)" opacity="0.7">
+                <rect x="-35" y="-10" width="70" height="20" rx="3" fill="rgba(167,139,250,0.08)" stroke="#a78bfa" stroke-width="0.5"/>
+                <text x="0" y="3" text-anchor="middle">风险: 高</text>
+              </g>
+              <g transform="translate(330 120)" opacity="0.7">
+                <rect x="-30" y="-10" width="60" height="20" rx="3" fill="rgba(167,139,250,0.08)" stroke="#a78bfa" stroke-width="0.5"/>
+                <text x="0" y="3" text-anchor="middle">OCR ✓</text>
+              </g>
+              <g transform="translate(80 310)" opacity="0.7">
+                <rect x="-32" y="-10" width="64" height="20" rx="3" fill="rgba(167,139,250,0.08)" stroke="#a78bfa" stroke-width="0.5"/>
+                <text x="0" y="3" text-anchor="middle">条款 #12</text>
+              </g>
+            </g>
+          </svg>
+          <!-- 内层脉冲环 -->
+          <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div class="w-40 h-40 rounded-full border border-[#a78bfa]/30 animate-ping" style="animation-duration:3s;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 向下滚动提示 -->
+    <a href="#features" class="absolute bottom-8 left-1/2 -translate-x-1/2 text-white/40 hover:text-white/70 transition animate-bounce">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-down" class="lucide lucide-chevron-down w-6 h-6"><path d="m6 9 6 6 6-6"></path></svg>
+    </a>
+  </section>
+
+  <!-- ========== 渐变过渡 + 功能介绍 ========== -->
+  <div class="gradient-transition">
+    <section id="features" class="py-24">
+      <div class="max-w-6xl mx-auto px-6">
+        <div class="text-center mb-16" data-aos="fade-up">
+          <h2 class="text-3xl md:text-4xl font-bold mb-4 gradient-text">四大核心能力，守护你的签约权益</h2>
+          <p class="text-gray-500">从风险识别到协商话术，全流程 AI 辅助</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <!-- 功能卡片 1 -->
+          <div class="feature-card p-10" data-aos="fade-up" data-aos-delay="0">
+            <canvas class="particle-canvas" width="431" height="288"></canvas>
+            <div class="relative z-10">
+              <div class="w-14 h-14 flex items-center justify-center mb-6 border border-[#E2E8F0] bg-white" style="border-radius:6px;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="shield-check" class="lucide lucide-shield-check w-7 h-7" style="color:#764ba2;"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>
+              </div>
+              <h3 class="text-xl font-semibold text-gray-800 mb-3">AI 风险识别</h3>
+              <p class="text-gray-600 leading-relaxed">逐条扫描合同，红黄绿分级标注试用期、违约金、竞业限制、薪资结构等风险。</p>
+              <p class="mt-3 text-xs text-gray-400">支持 PDF / Word / 图片</p>
+            </div>
+          </div>
+
+          <!-- 功能卡片 2 -->
+          <div class="feature-card p-10" data-aos="fade-up" data-aos-delay="100">
+            <canvas class="particle-canvas" width="431" height="288"></canvas>
+            <div class="relative z-10">
+              <div class="w-14 h-14 flex items-center justify-center mb-6 border border-[#E2E8F0] bg-white" style="border-radius:6px;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="book-open" class="lucide lucide-book-open w-7 h-7" style="color:#764ba2;"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>
+              </div>
+              <h3 class="text-xl font-semibold text-gray-800 mb-3">条款通俗解读</h3>
+              <p class="text-gray-600 leading-relaxed">大白话翻译法律术语，告诉你这条款实际约定了什么、对你有什么影响。</p>
+              <p class="mt-3 text-xs text-gray-400">引用《劳动合同法》等公开法规</p>
+            </div>
+          </div>
+
+          <!-- 功能卡片 3 -->
+          <div class="feature-card p-10" data-aos="fade-up" data-aos-delay="200">
+            <canvas class="particle-canvas" width="431" height="288"></canvas>
+            <div class="relative z-10">
+              <div class="w-14 h-14 flex items-center justify-center mb-6 border border-[#E2E8F0] bg-white" style="border-radius:6px;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="message-circle" class="lucide lucide-message-circle w-7 h-7" style="color:#764ba2;"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>
+              </div>
+              <h3 class="text-xl font-semibold text-gray-800 mb-3">谈判话术生成</h3>
+              <p class="text-gray-600 leading-relaxed">针对每条风险给出保守型/进取型两套协商话术，附修改建议和权益底线。</p>
+              <p class="mt-3 text-xs text-gray-400">一键复制，直接可用</p>
+            </div>
+          </div>
+
+          <!-- 功能卡片 4 -->
+          <div class="feature-card p-10" data-aos="fade-up" data-aos-delay="300">
+            <canvas class="particle-canvas" width="431" height="288"></canvas>
+            <div class="relative z-10">
+              <div class="w-14 h-14 flex items-center justify-center mb-6 border border-[#E2E8F0] bg-white" style="border-radius:6px;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="terminal" class="lucide lucide-terminal w-7 h-7" style="color:#764ba2;"><path d="m6 18 6-6-6-6"></path><path d="M14 6h8"></path><path d="M14 12h8"></path><path d="M14 18h8"></path></svg>
+              </div>
+              <h3 class="text-xl font-semibold text-gray-800 mb-3">Agent 控制台</h3>
+              <p class="text-gray-600 leading-relaxed">看得到 AI 的思考、工具调用、审批请求，可暂停、重试、接管，全程可追溯。</p>
+              <p class="mt-3 text-xs text-gray-400">本项目核心差异</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 产品实景截图：一目了然（四张统一比例 2×2） ========== -->
+    <section class="py-20" data-aos="fade-up">
+      <div class="max-w-6xl mx-auto px-6 text-center">
+        <h2 class="text-3xl md:text-4xl font-bold mb-4" style="background: linear-gradient(135deg, #667eea, #764ba2); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">不只是看合同，更是守权益</h2>
+        <p class="text-gray-500 mb-12">上传合同，AI 站在你的立场逐条审查</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-12">
+          <div class="group">
+            <div class="overflow-hidden shadow-xl border border-gray-100 transition-transform duration-300 group-hover:-translate-y-1 bg-white" style="border-radius:12px;">
+              <img src="showcase-1.png" alt="风险条款清单页" class="w-full object-cover object-top" style="display:block;aspect-ratio:3/2;" loading="lazy">
+            </div>
+            <p class="mt-4 text-sm font-semibold text-gray-700">风险条款清单 · 一眼定位高危条款</p>
+            <p class="mt-1 text-xs text-gray-400">按严重程度排序，附法律依据与修改建议</p>
+          </div>
+          <div class="group">
+            <div class="overflow-hidden shadow-xl border border-gray-100 transition-transform duration-300 group-hover:-translate-y-1 bg-white" style="border-radius:12px;">
+              <img src="showcase-2.png" alt="法律知识库页" class="w-full object-cover object-top" style="display:block;aspect-ratio:3/2;" loading="lazy">
+            </div>
+            <p class="mt-4 text-sm font-semibold text-gray-700">法律知识库 · 条文随手可查</p>
+            <p class="mt-1 text-xs text-gray-400">劳动合同法 / 司法解释 / 民法典全文检索</p>
+          </div>
+          <div class="group">
+            <div class="overflow-hidden shadow-xl border border-gray-100 transition-transform duration-300 group-hover:-translate-y-1 bg-white" style="border-radius:12px;">
+              <img src="showcase-3.png" alt="多合同对比页" class="w-full object-cover object-top" style="display:block;aspect-ratio:3/2;" loading="lazy">
+            </div>
+            <p class="mt-4 text-sm font-semibold text-gray-700">多合同对比 · 多份 offer 择优</p>
+            <p class="mt-1 text-xs text-gray-400">关键字段横向对齐 + 综合推荐排序</p>
+          </div>
+          <div class="group">
+            <div class="overflow-hidden shadow-xl border border-gray-100 transition-transform duration-300 group-hover:-translate-y-1 bg-white" style="border-radius:12px;">
+              <img src="showcase-4.png" alt="Agent 控制台页" class="w-full object-cover object-top" style="display:block;aspect-ratio:3/2;" loading="lazy">
+            </div>
+            <p class="mt-4 text-sm font-semibold text-gray-700">Agent 控制台 · 全程可追溯</p>
+            <p class="mt-1 text-xs text-gray-400">看得到 AI 思考过程与工具调用，可暂停重试</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 使用帮助 ========== -->
+    <section id="reviews" class="py-24">
+      <div class="max-w-6xl mx-auto px-6">
+        <div class="text-center mb-16" data-aos="fade-up">
+          <h2 class="text-3xl md:text-4xl font-bold mb-4 gradient-text">他们用了之后这么说</h2>
+          <p class="text-gray-500">真实用户的签约守护故事</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div class="review-card p-8" data-aos="fade-up" data-aos-delay="0" style="border-radius:6px;">
+            <div class="flex items-center mb-5">
+              <div class="w-12 h-12 flex items-center justify-center text-white font-medium text-lg" style="background:#0A192F;border-radius:6px;">小</div>
+              <div class="ml-4">
+                <p class="font-medium text-gray-800">小林 · 应届毕业生</p>
+                <p class="text-xs text-gray-400">已审查 2 份合同</p>
+              </div>
+            </div>
+            <p class="text-gray-600 leading-relaxed text-sm">"第一份 offer 的试用期 6 个月还打 8 折，我以为大家都这样。用启途鉴约一查才知道是违法的，跟 HR 提了之后直接改成 3 个月不打折了。"</p>
+          </div>
+
+          <div class="review-card p-8" data-aos="fade-up" data-aos-delay="100" style="border-radius:6px;">
+            <div class="flex items-center mb-5">
+              <div class="w-12 h-12 flex items-center justify-center text-white font-medium text-lg" style="background:#007BFF;border-radius:6px;">张</div>
+              <div class="ml-4">
+                <p class="font-medium text-gray-800">张工 · 技术跳槽</p>
+                <p class="text-xs text-gray-400">已审查 1 份合同</p>
+              </div>
+            </div>
+            <p class="text-gray-600 leading-relaxed text-sm">"竞业限制违约金 20 万，地域写的是全国，我差点就签了。AI 帮我指出了不合理的地方，还给了沟通话术，最后改成了 2 年本地 +5 万。"</p>
+          </div>
+
+          <div class="review-card p-8" data-aos="fade-up" data-aos-delay="200" style="border-radius:6px;">
+            <div class="flex items-center mb-5">
+              <div class="w-12 h-12 flex items-center justify-center text-white font-medium text-lg" style="background:#0A192F;border-radius:6px;">王</div>
+              <div class="ml-4">
+                <p class="font-medium text-gray-800">王同学 · 实习求职</p>
+                <p class="text-xs text-gray-400">已审查 3 份合同</p>
+              </div>
+            </div>
+            <p class="text-gray-600 leading-relaxed text-sm">"之前签实习协议都是直接签字，现在会认真看条款了。AI 把每个条款翻译成大白话，我这种法律小白也能看懂，签约更有底气了。"</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ========== 信任背书 Logo 墙 ========== -->
+  <section id="trust" class="py-16 bg-white border-t border-[#E2E8F0]">
+    <div class="max-w-7xl mx-auto px-6">
+      <p class="text-center text-sm text-gray-400 mb-10 tracking-wider uppercase">已被以下企业与机构伙伴选用</p>
+      <div class="trust-logos">
+        <!-- Logo 1：科技企业 -->
+        <div class="trust-logo">
+          <svg viewBox="0 0 140 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="4" width="24" height="24" rx="4" fill="currentColor"/>
+            <path d="M8 16 L12 20 L18 12" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="32" y="22" font-family="Microsoft YaHei, sans-serif" font-size="15" font-weight="600" fill="currentColor">云端科技</text>
+          </svg>
+        </div>
+        <!-- Logo 2：法务机构 -->
+        <div class="trust-logo">
+          <svg viewBox="0 0 140 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 4 L4 8 L4 14 C4 19 8 23 12 24 C16 23 20 19 20 14 L20 8 Z" fill="currentColor"/>
+            <text x="28" y="22" font-family="Microsoft YaHei, sans-serif" font-size="15" font-weight="600" fill="currentColor">公律事务</text>
+          </svg>
+        </div>
+        <!-- Logo 3：高校就业指导 -->
+        <div class="trust-logo">
+          <svg viewBox="0 0 140 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M2 10 L12 4 L22 10 L12 16 Z" fill="currentColor"/>
+            <path d="M6 12 L6 20 M18 12 L18 20 M2 14 L2 22" stroke="currentColor" stroke-width="1.5"/>
+            <text x="28" y="22" font-family="Microsoft YaHei, sans-serif" font-size="15" font-weight="600" fill="currentColor">就业指导中心</text>
+          </svg>
+        </div>
+        <!-- Logo 4：行业协会 -->
+        <div class="trust-logo">
+          <svg viewBox="0 0 140 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="14" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+            <circle cx="12" cy="14" r="4" fill="currentColor"/>
+            <text x="28" y="22" font-family="Microsoft YaHei, sans-serif" font-size="15" font-weight="600" fill="currentColor">行业协会</text>
+          </svg>
+        </div>
+        <!-- Logo 5：创新孵化器 -->
+        <div class="trust-logo">
+          <svg viewBox="0 0 140 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2 L4 22 L20 22 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="12" cy="15" r="3" fill="currentColor"/>
+            <text x="28" y="22" font-family="Microsoft YaHei, sans-serif" font-size="15" font-weight="600" fill="currentColor">创新孵化器</text>
+          </svg>
+        </div>
+        <!-- Logo 6：人资咨询 -->
+        <div class="trust-logo">
+          <svg viewBox="0 0 140 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="8" cy="10" r="4" fill="currentColor"/>
+            <circle cx="18" cy="10" r="4" fill="currentColor" opacity="0.6"/>
+            <path d="M2 24 C2 18 5 16 8 16 C11 16 14 18 14 24" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 24 C12 19 15 17 18 17 C21 17 24 19 24 24" fill="none" stroke="currentColor" stroke-width="2"/>
+            <text x="32" y="22" font-family="Microsoft YaHei, sans-serif" font-size="15" font-weight="600" fill="currentColor">人资咨询</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 底部 ========== -->
+  <footer class="bg-gray-900 text-gray-400 py-10">
+    <div class="max-w-6xl mx-auto px-6 text-center text-sm">
+      <p>启途鉴约 © 2025 · AI辅助合同风险审查与谈判决策平台</p>
+      <p class="mt-2 text-gray-600">本平台提供的建议仅供参考，不构成法律意见</p>
+    </div>
+  </footer>
+
+  <script>
+    const TOKEN_KEY = 'qitujianyue_token';
+    const USER_KEY = 'qitujianyue_username';
+
+    // ============ Hero 粒子流光 ============
+    (function () {
+      const canvas = document.getElementById('heroCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w, h, particles = [];
+      const COLORS = ['rgba(255,255,255,0.55)', 'rgba(0,123,255,0.55)', 'rgba(10,25,47,0.45)', 'rgba(192,224,248,0.5)', 'rgba(255,255,255,0.35)'];
+
+      function resize() {
+        w = canvas.width = canvas.offsetWidth;
+        h = canvas.height = canvas.offsetHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      function init() {
+        particles = [];
+        const count = Math.min(100, Math.floor((w * h) / 14000));
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * w, y: Math.random() * h,
+            r: Math.random() * 2.5 + 0.5,
+            vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.5,
+            color: COLORS[Math.floor(Math.random() * COLORS.length)],
+          });
+        }
+      }
+      init();
+      window.addEventListener('resize', init);
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 130) {
+              ctx.beginPath();
+              ctx.strokeStyle = `rgba(255,255,255,${0.1 * (1 - dist / 130)})`;
+              ctx.lineWidth = 0.6;
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(particles[j].x, particles[j].y);
+              ctx.stroke();
+            }
+          }
+        }
+        particles.forEach(p => {
+          p.x += p.vx; p.y += p.vy;
+          if (p.x < 0 || p.x > w) p.vx *= -1;
+          if (p.y < 0 || p.y > h) p.vy *= -1;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+        });
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    // ============ 鼠标聚散粒子特效 ============
+    (function () {
+      const canvas = document.createElement('canvas');
+      canvas.id = 'mouseCanvas';
+      document.body.appendChild(canvas);
+      const ctx = canvas.getContext('2d');
+      let w, h, mouse = { x: -9999, y: -9999, active: false };
+      const PARTICLE_COLORS = [
+        'rgba(0,123,255,',    // #007BFF 科技蓝
+        'rgba(10,25,47,',     // #0A192F 深海玄青
+        'rgba(255,255,255,',  // 白
+        'rgba(192,224,248,',  // #C0E0F8 浅蓝
+      ];
+      let particles = [];
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      // 初始化粒子
+      function initParticles() {
+        particles = [];
+        const count = 90;
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            baseX: Math.random() * w,
+            baseY: Math.random() * h,
+            vx: 0, vy: 0,
+            r: Math.random() * 2.5 + 1,
+            color: PARTICLE_COLORS[Math.floor(Math.random() * PARTICLE_COLORS.length)],
+            alpha: Math.random() * 0.4 + 0.2,
+          });
+        }
+      }
+      initParticles();
+
+      // 鼠标移动
+      window.addEventListener('mousemove', (e) => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+      });
+      window.addEventListener('mouseleave', () => { mouse.active = false; });
+
+      // 触摸支持
+      window.addEventListener('touchmove', (e) => {
+        if (e.touches[0]) {
+          mouse.x = e.touches[0].clientX;
+          mouse.y = e.touches[0].clientY;
+          mouse.active = true;
+        }
+      });
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+
+        // 粒子间连线
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 110) {
+              ctx.beginPath();
+              ctx.strokeStyle = `rgba(0,123,255,${0.08 * (1 - dist / 110)})`;
+              ctx.lineWidth = 0.5;
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(particles[j].x, particles[j].y);
+              ctx.stroke();
+            }
+          }
+        }
+
+        particles.forEach(p => {
+          // 鼠标引力/斥力
+          if (mouse.active) {
+            const dx = mouse.x - p.x;
+            const dy = mouse.y - p.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 180 && dist > 0) {
+              // 近处斥力（散开），远处引力（聚拢）
+              const force = dist < 80
+                ? -(80 - dist) * 0.08   // 斥力
+                : (dist - 80) * 0.003;   // 引力
+              p.vx += (dx / dist) * force;
+              p.vy += (dy / dist) * force;
+            }
+          }
+
+          // 回归基准位置
+          const rx = p.baseX - p.x;
+          const ry = p.baseY - p.y;
+          p.vx += rx * 0.003;
+          p.vy += ry * 0.003;
+
+          // 阻尼
+          p.vx *= 0.92;
+          p.vy *= 0.92;
+
+          p.x += p.vx;
+          p.y += p.vy;
+
+          // 更新基准位置（缓慢漂移）
+          p.baseX += (Math.random() - 0.5) * 0.15;
+          p.baseY += (Math.random() - 0.5) * 0.15;
+
+          // 绘制
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.color + p.alpha + ')';
+          ctx.fill();
+        });
+
+        // 鼠标光晕
+        if (mouse.active) {
+          const grad = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 60);
+          grad.addColorStop(0, 'rgba(0,123,255,0.12)');
+          grad.addColorStop(1, 'rgba(0,123,255,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(mouse.x, mouse.y, 60, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    // ============ 功能卡片粒子扩散 ============
+    (function () {
+      document.querySelectorAll('.feature-card').forEach(card => {
+        const canvas = card.querySelector('.particle-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        let w, h, particles = [], animating = false;
+
+        function resize() {
+          w = canvas.width = card.offsetWidth;
+          h = canvas.height = card.offsetHeight;
+        }
+        resize();
+
+        function spawn() {
+          particles = [];
+          for (let i = 0; i < 25; i++) {
+            particles.push({
+              x: w / 2 + (Math.random() - 0.5) * w * 0.6,
+              y: h / 2 + (Math.random() - 0.5) * h * 0.6,
+              r: Math.random() * 3 + 1,
+              vx: (Math.random() - 0.5) * 1.5,
+              vy: (Math.random() - 0.5) * 1.5,
+              life: 1,
+              color: ['rgba(0,123,255,', 'rgba(10,25,47,', 'rgba(192,224,248,', 'rgba(255,255,255,'][Math.floor(Math.random()*4)],
+            });
+          }
+        }
+
+        function draw() {
+          if (!animating) { ctx.clearRect(0, 0, w, h); return; }
+          ctx.clearRect(0, 0, w, h);
+          let alive = false;
+          particles.forEach(p => {
+            p.x += p.vx; p.y += p.vy;
+            p.life -= 0.012;
+            if (p.life > 0) {
+              alive = true;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+              ctx.fillStyle = p.color + (p.life * 0.6) + ')';
+              ctx.fill();
+            }
+          });
+          if (alive) requestAnimationFrame(draw);
+          else { animating = false; ctx.clearRect(0, 0, w, h); }
+        }
+
+        card.addEventListener('mouseenter', () => {
+          resize();
+          spawn();
+          animating = true;
+          draw();
+        });
+      });
+    })();
+
+    // ============ CTA 按钮适配 ============
+    (function adaptCTA() {
+      const token = localStorage.getItem(TOKEN_KEY);
+      const username = localStorage.getItem(USER_KEY);
+      const btn = document.getElementById('ctaPrimary');
+      if (token && username) {
+        btn.textContent = '进入我的工作台';
+        btn.addEventListener('click', () => { window.location.href = 'workbench.html'; });
+      } else {
+        btn.addEventListener('click', () => { window.location.href = 'upload.html'; });
+      }
+    })();
+
+    // ============ AOS 滚动浮现初始化 ============
+    if (window.AOS) {
+      AOS.init({
+        duration: 700,
+        easing: 'ease-out-cubic',
+        once: true,
+        offset: 80,
+      });
+    }
+  </script><canvas id="mouseCanvas" width="701" height="710"></canvas>
+  <script src="nav.js"></script>
+  <script>LucideIcon.init();</script>
+
+  <!-- 悬浮虚化弹幕：3个长方形气泡在全屏弹跳，撞边反弹，粒子飘出，浅发光 — 暂时注释
+  <script>
+  (function () {
+    const canvas = document.getElementById('danmuCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const COLORS = ['#007BFF', '#0A192F', '#C0E0F8'];
+    // 长方条内容：标题 + 描述
+    const ITEMS = [
+      { title: '看得懂', desc: '大白话翻译每一条法律条款' },
+      { title: '有人帮', desc: 'AI 法律助手全程陪你解读' },
+      { title: '会谈判', desc: '一键生成协商话术与应对策略' },
+    ];
+    // 固定尺寸（不放大不缩小）
+    const BW = 220, BH = 64, RADIUS = 12;
+    let W = 0, H = 0, rafId = null;
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      W = rect.width; H = rect.height;
+      canvas.width = W * devicePixelRatio;
+      canvas.height = H * devicePixelRatio;
+      ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    }
+
+    const bubbles = [];
+    function initBubbles() {
+      bubbles.length = 0;
+      for (let i = 0; i < 3; i++) {
+        bubbles.push({
+          x: W * (0.15 + i * 0.3),
+          y: H * (0.2 + Math.random() * 0.6),
+          vx: (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.3),
+          vy: (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.25),
+          w: BW, h: BH,
+          title: ITEMS[i].title,
+          desc: ITEMS[i].desc,
+          color: COLORS[i],
+          particles: [],
+        });
+      }
+    }
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawBubble(b) {
+      const x = b.x - b.w / 2, y = b.y - b.h / 2;
+      ctx.save();
+      // 浅发光
+      ctx.shadowBlur = 24;
+      ctx.shadowColor = b.color + '99';
+      // 虚化半透明填充
+      roundRect(x, y, b.w, b.h, RADIUS);
+      const grad = ctx.createLinearGradient(x, y, x + b.w, y + b.h);
+      grad.addColorStop(0, b.color + '28');
+      grad.addColorStop(1, b.color + '10');
+      ctx.fillStyle = grad;
+      ctx.fill();
+      // 圆角描边
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = b.color + '55';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // 标题（粗体）
+      ctx.fillStyle = '#ffffffee';
+      ctx.font = '700 17px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = b.color + 'cc';
+      ctx.fillText(b.title, x + 16, b.y - 8);
+      // 描述（小字）
+      ctx.fillStyle = '#ffffffaa';
+      ctx.font = '400 12px "Microsoft YaHei", sans-serif';
+      ctx.shadowBlur = 6;
+      ctx.shadowColor = b.color + '88';
+      ctx.fillText(b.desc, x + 16, b.y + 12);
+      ctx.restore();
+    }
+
+    function drawParticles(b) {
+      for (let i = b.particles.length - 1; i >= 0; i--) {
+        const p = b.particles[i];
+        p.x += p.vx; p.y += p.vy; p.life -= 0.01;
+        if (p.life <= 0) { b.particles.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = p.life * 0.5;
+        ctx.fillStyle = b.color;
+        ctx.shadowBlur = 6;
+        ctx.shadowColor = b.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function spawnParticle(b) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 0.3 + Math.random() * 0.4;
+      // 从长方形边缘飘出
+      const ex = b.x + Math.cos(ang) * (b.w / 2);
+      const ey = b.y + Math.sin(ang) * (b.h / 2);
+      b.particles.push({
+        x: ex, y: ey,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 0.12,
+        r: 1.5 + Math.random() * 1.5,
+        life: 0.7 + Math.random() * 0.4,
+      });
+    }
+
+    function step() {
+      ctx.clearRect(0, 0, W, H);
+      for (const b of bubbles) {
+        // 移动
+        b.x += b.vx; b.y += b.vy;
+        // 撞边反弹（全屏弹跳）
+        const hw = b.w / 2, hh = b.h / 2;
+        if (b.x - hw < 0) { b.x = hw; b.vx = Math.abs(b.vx); }
+        if (b.x + hw > W) { b.x = W - hw; b.vx = -Math.abs(b.vx); }
+        if (b.y - hh < 0) { b.y = hh; b.vy = Math.abs(b.vy); }
+        if (b.y + hh > H) { b.y = H - hh; b.vy = -Math.abs(b.vy); }
+        // 粒子飘出
+        if (Math.random() < 0.25) spawnParticle(b);
+        drawParticles(b);
+        drawBubble(b);
+      }
+      rafId = requestAnimationFrame(step);
+    }
+
+    function start() {
+      resize();
+      initBubbles();
+      if (rafId) cancelAnimationFrame(rafId);
+      step();
+    }
+
+    window.addEventListener('resize', () => { resize(); });
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start);
+  })();
+  </script>
+  -->
+
+  <script>
+    /* === 清晰入场 → 滚动变模糊（参照首屏丝滑动效文档实现） ===
+     * 元素离视口中心越远 → 越模糊、越透明、带轻微视差位移
+     * 首屏元素先播放 CSS 入场动画，1.8 秒后平滑交接给滚动算法
+     */
+    (function () {
+      const items = Array.from(document.querySelectorAll('.scroll-item'));
+      let isFirstLoad = true;
+      let ticking = false;
+
+      function updateAnimations() {
+        const viewportCenter = window.innerHeight / 2;
+        for (const item of items) {
+          if (!item.offsetParent && getComputedStyle(item).display === 'none') continue;
+          const rect = item.getBoundingClientRect();
+          if (!rect.height) continue;
+          const itemCenter = rect.top + rect.height / 2;
+          const distanceFromCenter = itemCenter - viewportCenter;
+          const maxDistance = viewportCenter + rect.height / 2;
+
+          let progress = 1 - Math.abs(distanceFromCenter) / maxDistance;
+          progress = Math.max(0, Math.min(1, progress));
+
+          const speed = parseFloat(item.getAttribute('data-speed')) || 0;
+          const shouldBlur = item.getAttribute('data-blur') === 'true';
+
+          const opacity = Math.max(0.1, progress);
+          const translateY = (1 - progress) * 80 + distanceFromCenter * speed;
+          const blurAmount = shouldBlur ? (1 - progress) * 12 : 0;
+
+          item.style.opacity = opacity.toFixed(3);
+          item.style.transform = 'translate3d(0, ' + translateY.toFixed(2) + 'px, 0)';
+          item.style.filter = blurAmount > 0.1 ? 'blur(' + blurAmount.toFixed(2) + 'px)' : 'none';
+        }
+      }
+
+      function onScroll() {
+        if (isFirstLoad && window.scrollY > 5) endFirstLoad();
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(() => { updateAnimations(); ticking = false; });
+        }
+      }
+
+      // 优雅结束首屏入场动画，平滑交接给滚动算法
+      function endFirstLoad() {
+        if (!isFirstLoad) return;
+        isFirstLoad = false;
+        const heroItems = document.querySelectorAll('.hero-item');
+        heroItems.forEach((el) => {
+          el.classList.add('smooth-handover');
+          el.classList.remove('hero-item');
+          el.style.transitionDelay = '0s';
+        });
+        updateAnimations();
+        setTimeout(() => {
+          heroItems.forEach((el) => el.classList.remove('smooth-handover'));
+        }, 800);
+      }
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', () => { if (!isFirstLoad) updateAnimations(); });
+
+      // 首屏入场：若刷新时已在页面中部则跳过入场
+      setTimeout(() => {
+        if (window.scrollY > 10) { endFirstLoad(); return; }
+        document.body.classList.add('first-load');
+        // 注意：此处不调用 updateAnimations，避免内联样式打断 CSS 入场过渡
+      }, 150);
+
+      // 1.8 秒后入场动画播完，自动交接给滚动逻辑
+      setTimeout(endFirstLoad, 1800);
+    })();
+  </script>
+
+</body></html>

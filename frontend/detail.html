@@ -1,0 +1,458 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>风险详情 - 启途鉴约</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#0A192F',
+            secondary: '#007BFF',
+            riskHigh: '#E63946',
+            riskMid: '#F4A261',
+            riskLow: '#2A9D8F',
+          },
+          fontFamily: {
+            sans: ['Microsoft YaHei', 'PingFang SC', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    .tab-active { border-bottom-color: #4361ee; color: #4361ee; }
+  </style>
+  <link rel="stylesheet" href="styles.css?v=11">
+  <script src="theme.js?v=3"></script>
+  <script src="main.js?v=4"></script>
+  <script src="icon.js?v=3"></script>
+</head>
+<body class="bg-gray-50 font-sans min-h-screen">
+  <div class="main-content">
+  <!-- 加载状态 -->
+  <div id="loadingState" class="max-w-6xl mx-auto px-6 py-20 text-center">
+    <div class="inline-block w-12 h-12 border-4 border-blue-200 border-t-primary rounded-full animate-spin"></div>
+    <p class="text-gray-500 mt-4">正在加载条款详情...</p>
+  </div>
+
+  <div id="detailContent" class="max-w-6xl mx-auto px-6 py-8 hidden">
+    <!-- 返回风险详情按钮 -->
+    <div class="mb-4">
+      <button id="backToResultBtn" class="inline-flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:text-primary transition">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>返回风险详情</span>
+      </button>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- 左侧：合同原文高亮 -->
+      <div class="lg:col-span-1">
+        <div class="bg-white rounded-xl shadow-sm sticky top-24">
+          <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+            <h3 class="font-semibold text-gray-800">合同原文</h3>
+            <span class="text-xs text-gray-400" id="clauseNumberLabel">—</span>
+          </div>
+          <div class="p-5 text-sm leading-relaxed text-gray-700 max-h-96 overflow-y-auto" id="originalText">
+            <!-- 动态生成 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：AI分析区三栏Tab -->
+      <div class="lg:col-span-2">
+        <!-- 风险等级标题卡 -->
+        <div class="bg-white rounded-xl p-6 mb-6">
+          <div class="flex items-start justify-between mb-4">
+            <div>
+              <div class="flex items-center space-x-2 mb-2" id="riskBadgeArea">
+                <!-- 动态生成 -->
+              </div>
+              <h1 class="text-2xl font-bold text-gray-800" id="clauseTitle">—</h1>
+            </div>
+          </div>
+          <p class="text-gray-600 leading-relaxed" id="clauseSummary">—</p>
+        </div>
+
+        <!-- Tab 导航 -->
+        <div class="bg-white rounded-xl mb-6">
+          <div class="flex border-b border-gray-100">
+            <button class="tab-btn tab-active flex-1 py-4 text-sm font-medium border-b-2 transition" data-tab="interpret">
+              通俗版解读
+            </button>
+            <button class="tab-btn flex-1 py-4 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-700 transition" data-tab="risk">
+              风险说明
+            </button>
+            <button class="tab-btn flex-1 py-4 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-700 transition" data-tab="negotiate">
+              协商沟通方案
+            </button>
+          </div>
+
+          <!-- Tab 内容：通俗版解读 -->
+          <div id="tab-interpret" class="tab-content p-6">
+            <h3 class="font-semibold text-gray-800 mb-4 flex items-center">
+              <span class="w-8 h-8 rounded-lg bg-blue-50 text-primary flex items-center justify-center mr-3">
+                <i data-lucide="info" class="w-4 h-4"></i>
+              </span>
+              条款解读：这条到底说了什么？
+            </h3>
+            <div class="bg-blue-50 rounded-xl p-5 mb-6">
+              <p class="text-gray-700 leading-relaxed" id="interpretationText">—</p>
+            </div>
+
+            <h4 class="font-medium text-gray-800 mb-3"><i data-lucide="book-open" class="icon-sm"></i> 法律依据</h4>
+            <div class="bg-gray-50 rounded-xl p-5 mb-6 text-sm">
+              <p class="text-gray-700 leading-relaxed whitespace-pre-line" id="legalBasisText">—</p>
+            </div>
+          </div>
+
+          <!-- Tab 内容：风险说明 -->
+          <div id="tab-risk" class="tab-content p-6 hidden">
+            <h3 class="font-semibold text-gray-800 mb-4 flex items-center">
+              <span class="w-8 h-8 rounded-lg bg-red-50 text-riskHigh flex items-center justify-center mr-3">
+                <i data-lucide="triangle-alert" class="w-4 h-4"></i>
+              </span>
+              潜在不利影响
+            </h3>
+            <div class="space-y-4 mb-6" id="riskImpactsList">
+              <!-- 动态生成 -->
+            </div>
+          </div>
+
+          <!-- Tab 内容：协商沟通方案 -->
+          <div id="tab-negotiate" class="tab-content p-6 hidden">
+            <h3 class="font-semibold text-gray-800 mb-4 flex items-center">
+              <span class="w-8 h-8 rounded-lg bg-green-50 text-riskLow flex items-center justify-center mr-3">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+              </span>
+              协商沟通方案
+            </h3>
+
+            <div class="mb-6">
+              <h4 class="font-medium text-gray-800 mb-3"><i data-lucide="target" class="icon-sm"></i> 三层沟通切入点</h4>
+              <div class="space-y-3" id="negotiationPointsList">
+                <!-- 动态生成 -->
+              </div>
+            </div>
+
+            <div class="mb-6">
+              <div class="flex space-x-2 mb-3">
+                <button class="negotiate-btn active px-4 py-2 bg-primary text-white text-sm rounded-lg" data-style="conservative">保守型话术</button>
+                <button class="negotiate-btn px-4 py-2 bg-gray-100 text-gray-600 text-sm rounded-lg" data-style="aggressive">进取型话术</button>
+              </div>
+              <div id="conservative" class="negotiate-content bg-blue-50 rounded-xl p-5">
+                <p class="text-gray-700 leading-relaxed text-sm whitespace-pre-line" id="conservativeScriptText">—</p>
+                <button onclick="copyText('conservativeScriptText')" class="mt-4 text-sm text-primary flex items-center space-x-1 hover:underline">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                  <span>复制话术</span>
+                </button>
+              </div>
+              <div id="aggressive" class="negotiate-content hidden bg-purple-50 rounded-xl p-5">
+                <p class="text-gray-700 leading-relaxed text-sm whitespace-pre-line" id="aggressiveScriptText">—</p>
+                <button onclick="copyText('aggressiveScriptText')" class="mt-4 text-sm text-secondary flex items-center space-x-1 hover:underline">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                  <span>复制话术</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="p-4 bg-red-50 border border-red-100 rounded-xl">
+              <h4 class="font-medium text-riskHigh mb-2 flex items-center">
+                <i data-lucide="triangle-alert" class="w-5 h-5 mr-2"></i>
+                核心权益底线提示
+              </h4>
+              <ul class="text-sm text-gray-700 space-y-2 list-disc list-inside" id="bottomLineList">
+                <!-- 动态生成 -->
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- 上下条导航 -->
+        <div class="flex justify-between" id="prevNextNav">
+          <!-- 动态生成 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bg-gray-800 text-gray-400 py-6 mt-12">
+    <div class="max-w-6xl mx-auto px-6 text-center text-sm">
+      <p>启途鉴约 © 2025 · AI辅助合同风险审查与谈判决策平台</p>
+    </div>
+  </footer>
+  </div><!-- /main-content -->
+
+  <script>
+    const FILE_ID_KEY = 'qitujianyue_file_id';
+    const CLAUSE_ID_KEY = 'qitujianyue_clause_id';
+
+    const RISK_STYLE = {
+      high: { label: '高风险', bg: 'bg-red-50', text: 'text-riskHigh' },
+      mid:  { label: '中风险', bg: 'bg-yellow-50', text: 'text-riskMid' },
+      low:  { label: '低风险', bg: 'bg-green-50', text: 'text-riskLow' },
+    };
+
+    let allClauses = [];
+    let currentClause = null;
+    let currentFileId = null;
+
+    // 从 URL query 读取参数，fallback 到 localStorage
+    function getParam(name, fallback) {
+      const u = new URL(window.location.href);
+      return u.searchParams.get(name) || fallback;
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      currentFileId = getParam('file_id', localStorage.getItem(FILE_ID_KEY));
+      const clauseId = parseInt(getParam('clause_id', localStorage.getItem(CLAUSE_ID_KEY) || '0'));
+
+      if (!currentFileId) {
+        document.getElementById('loadingState').innerHTML =
+          '<p class="text-gray-500">未找到合同记录，请先<a href="upload.html" class="text-primary underline">上传合同</a>。</p>';
+        return;
+      }
+      // 同步写回 localStorage 供其他页面使用
+      localStorage.setItem(FILE_ID_KEY, currentFileId);
+
+      try {
+        const res = await fetch(`/api/report/${currentFileId}`);
+        if (!res.ok) throw new Error('加载失败');
+        const report = await res.json();
+        allClauses = report.clauses || [];
+        if (!allClauses.length) {
+          showEmptyState('该合同暂无风险条款数据，请重新分析');
+          return;
+        }
+        currentClause = allClauses.find(c => c.id === clauseId) || allClauses[0];
+        if (!currentClause) {
+          showEmptyState('未找到对应条款，请重新分析');
+          return;
+        }
+        renderClause(currentClause);
+        bindTabEvents();
+        bindNegotiateEvents();
+        bindBackButton();
+      } catch (err) {
+        document.getElementById('loadingState').innerHTML =
+          '<p class="text-red-500">' + err.message + '，请<a href="result.html" class="text-primary underline">返回结果页</a>。</p>';
+      }
+    });
+
+    function showEmptyState(msg) {
+      document.getElementById('loadingState').classList.add('hidden');
+      document.getElementById('detailContent').classList.remove('hidden');
+      document.getElementById('detailContent').innerHTML = `
+        <div class="flex flex-col items-center justify-center py-20 text-center">
+          <i data-lucide="file-x" class="w-16 h-16 text-gray-300 mb-4"></i>
+          <p class="text-gray-500 mb-4">${escapeHtml(msg)}</p>
+          <a href="result.html?file_id=${encodeURIComponent(currentFileId || '')}" class="px-4 py-2 bg-primary text-white text-sm rounded-lg hover:opacity-90 transition">返回风险详情</a>
+        </div>`;
+      if (window.LucideIcon) LucideIcon.refresh();
+    }
+
+    function bindBackButton() {
+      const btn = document.getElementById('backToResultBtn');
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        window.location.href = `result.html?file_id=${encodeURIComponent(currentFileId || '')}`;
+      });
+    }
+
+    function renderClause(c) {
+      document.getElementById('loadingState').classList.add('hidden');
+      document.getElementById('detailContent').classList.remove('hidden');
+
+      const style = RISK_STYLE[c.risk_level];
+      document.getElementById('clauseTitle').textContent = c.title;
+      document.getElementById('clauseNumberLabel').textContent = c.clause_number || '—';
+      document.getElementById('clauseSummary').textContent = c.explanation;
+
+      document.getElementById('riskBadgeArea').innerHTML = `
+        <span class="px-3 py-1 ${style.bg} ${style.text} text-sm rounded-full font-medium">${style.label}</span>
+        <span class="text-sm text-gray-400">${c.category || ''} ${c.clause_number ? '· ' + c.clause_number : ''}</span>
+      `;
+
+      // 原文
+      const origText = c.original_text ? escapeHtml(c.original_text).replace(/\n/g, '<br>') : '<span class="text-gray-400 italic">暂无数据，请重新分析</span>';
+      document.getElementById('originalText').innerHTML =
+        '<p class="mb-3 bg-yellow-50 p-3 rounded-lg border-l-4 border-riskMid">' + origText + '</p>';
+
+      // 通俗解读
+      document.getElementById('interpretationText').textContent = c.interpretation || c.explanation || '暂无数据，请重新分析';
+      document.getElementById('legalBasisText').textContent = c.legal_basis || '暂无数据，请重新分析';
+
+      // 风险影响
+      const impacts = c.risk_impacts && c.risk_impacts.length ? c.risk_impacts : (c.explanation ? [c.explanation] : ['暂无数据，请重新分析']);
+      document.getElementById('riskImpactsList').innerHTML = impacts.map((t, i) => `
+        <div class="flex items-start space-x-3 p-4 ${c.risk_level === 'high' ? 'bg-red-50' : c.risk_level === 'mid' ? 'bg-yellow-50' : 'bg-green-50'} rounded-xl">
+          <span class="w-6 h-6 rounded-full ${c.risk_level === 'high' ? 'bg-riskHigh' : c.risk_level === 'mid' ? 'bg-riskMid' : 'bg-riskLow'} text-white text-xs flex items-center justify-center flex-shrink-0 mt-0.5">${i+1}</span>
+          <p class="text-sm text-gray-600">${escapeHtml(t)}</p>
+        </div>
+      `).join('');
+
+      // 协商切入点
+      const points = c.negotiation_points && c.negotiation_points.length ? c.negotiation_points : (c.suggestion ? [c.suggestion] : ['暂无数据，请重新分析']);
+      const pointLabels = ['第一层：共识切入', '第二层：提出问题', '第三层：给出方案'];
+      document.getElementById('negotiationPointsList').innerHTML = points.map((p, i) => `
+        <div class="p-4 border border-gray-100 rounded-xl">
+          <p class="text-sm text-gray-500 mb-1">${pointLabels[i] || '第' + (i+1) + '层'}</p>
+          <p class="text-gray-700 text-sm">${escapeHtml(p)}</p>
+        </div>
+      `).join('');
+
+      // 话术
+      document.getElementById('conservativeScriptText').textContent = c.conservative_script || c.script || '暂无数据，请重新分析';
+      document.getElementById('aggressiveScriptText').textContent = c.aggressive_script || c.suggestion || '暂无数据，请重新分析';
+
+      // 底线
+      const bottomLines = c.bottom_line && c.bottom_line.length ? c.bottom_line : ['暂无数据，请重新分析'];
+      document.getElementById('bottomLineList').innerHTML = bottomLines.map(b =>
+        `<li>${escapeHtml(b)}</li>`
+      ).join('');
+
+      // 上下条导航
+      renderPrevNext(c.id);
+    }
+
+    function renderPrevNext(currentId) {
+      const idx = allClauses.findIndex(c => c.id === currentId);
+      const prev = idx > 0 ? allClauses[idx - 1] : null;
+      const next = idx < allClauses.length - 1 ? allClauses[idx + 1] : null;
+      const fid = encodeURIComponent(currentFileId || '');
+
+      const nav = document.getElementById('prevNextNav');
+      nav.innerHTML = `
+        ${prev ? `<a href="detail.html?file_id=${fid}&clause_id=${prev.id}" class="prev-btn flex items-center space-x-2 text-gray-500 hover:text-primary transition" data-id="${prev.id}">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          <span>上一条：${escapeHtml(prev.title)}</span>
+        </a>` : '<span></span>'}
+        ${next ? `<a href="detail.html?file_id=${fid}&clause_id=${next.id}" class="next-btn flex items-center space-x-2 text-gray-500 hover:text-primary transition" data-id="${next.id}">
+          <span>下一条：${escapeHtml(next.title)}</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </a>` : '<span></span>'}
+      `;
+      LucideIcon.refresh();
+
+      // 保持本地渲染（不刷新页面）的体验
+      nav.querySelectorAll('.prev-btn, .next-btn').forEach(el => {
+        el.addEventListener('click', (e) => {
+          e.preventDefault();
+          const targetClause = allClauses.find(c => c.id === parseInt(el.dataset.id));
+          if (!targetClause) return;
+          // 更新 URL 但不刷新
+          const url = new URL(window.location.href);
+          url.searchParams.set('clause_id', el.dataset.id);
+          window.history.replaceState({}, '', url.toString());
+          localStorage.setItem(CLAUSE_ID_KEY, el.dataset.id);
+          renderClause(targetClause);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    function bindTabEvents() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const tab = this.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('tab-active');
+            b.classList.add('text-gray-500', 'border-transparent');
+          });
+          this.classList.add('tab-active');
+          this.classList.remove('text-gray-500', 'border-transparent');
+
+          document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+          document.getElementById('tab-' + tab).classList.remove('hidden');
+
+          // 双向同步：切换 tab 时，侧栏对应分支同步高亮
+          document.querySelectorAll('.sb-sub-item').forEach(a => a.classList.remove('sb-active'));
+          const sbLink = document.querySelector('.sb-sub-item[href="#tab-' + tab + '"]');
+          if (sbLink) sbLink.classList.add('sb-active');
+        });
+      });
+
+      // URL 带 tab 参数时（如从风险详情页侧栏跳转过来），激活对应 tab
+      const initTab = getParam('tab', '');
+      if (initTab) {
+        const initBtn = document.querySelector('.tab-btn[data-tab="' + initTab + '"]');
+        if (initBtn) initBtn.click();
+      }
+    }
+
+    function bindNegotiateEvents() {
+      document.querySelectorAll('.negotiate-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const style = this.dataset.style;
+          document.querySelectorAll('.negotiate-btn').forEach(b => {
+            b.classList.remove('active', 'bg-primary', 'text-white');
+            b.classList.add('bg-gray-100', 'text-gray-600');
+          });
+          this.classList.add('active', 'bg-primary', 'text-white');
+          this.classList.remove('bg-gray-100', 'text-gray-600');
+
+          document.querySelectorAll('.negotiate-content').forEach(c => c.classList.add('hidden'));
+          document.getElementById(style).classList.remove('hidden');
+        });
+      });
+    }
+
+    function copyText(elementId) {
+      const text = document.getElementById(elementId).textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        alert('话术已复制到剪贴板');
+      }).catch(() => {
+        // 降级方案
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        alert('话术已复制到剪贴板');
+      });
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+  </script>
+  <script src="nav.js"></script>
+  <script>
+    window.__SIDEBAR_CONFIG__ = {
+      title: '功能中心',
+      subtitle: '合同审查全流程',
+      historyList: true,
+      items: [
+        { label: '快速合同审查', short: '快速审查', href: 'upload.html', icon: 'upload' },
+        { label: '风险详情', href: 'result.html', icon: 'shield', open: true, children: [
+          { label: '风险条款清单', href: 'result.html#risks', icon: 'alert', open: true, children: [
+            { label: '通俗解读', href: '#tab-interpret', icon: 'info', active: true },
+            { label: '风险说明', href: '#tab-risk', icon: 'alert' },
+            { label: '协商方案', href: '#tab-negotiate', icon: 'compare' },
+          ]},
+          { label: 'AI 追问助手', href: 'result.html#negotiation', icon: 'msg' },
+        ]},
+        { label: '导出报告', href: 'report.html', icon: 'doc' },
+        { label: '多合同对比', href: 'compare.html', icon: 'compare' },
+      ],
+    };
+    // 侧栏分支点击 → 切换对应 Tab（侧栏自身负责滚动高亮，这里负责内容切换）
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a[href^="#tab-"]');
+      if (!a) return;
+      const tab = a.getAttribute('href').slice(5);
+      const btn = document.querySelector('.tab-btn[data-tab="' + tab + '"]');
+      if (btn && !btn.classList.contains('tab-active')) btn.click();
+      const panel = document.getElementById('tab-' + tab);
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  </script>
+  <script src="sidebar.js?v=9"></script>
+  <script>LucideIcon.init();</script>
+</body>
+</html>

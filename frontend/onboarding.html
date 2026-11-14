@@ -1,0 +1,559 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>完善资料 - 启途鉴约</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#0A192F',
+            secondary: '#007BFF',
+            riskHigh: '#E63946',
+            riskMid: '#F4A261',
+            riskLow: '#2A9D8F',
+          },
+          fontFamily: { sans: ['Microsoft YaHei', 'PingFang SC', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body { height: 100%; }
+    body {
+      background:
+        radial-gradient(circle at 15% 20%, rgba(67,97,238,0.06), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(124,58,237,0.06), transparent 40%),
+        #f8fafc;
+    }
+    /* 选项卡片 */
+    .opt-card {
+      border: 2px solid #e5e7eb;
+      transition: all .18s ease;
+      cursor: pointer;
+    }
+    .opt-card:hover { border-color: #c7d2fe; }
+    .opt-card.selected {
+      border-color: #4361ee;
+      background: #eef2ff;
+      box-shadow: 0 4px 14px rgba(67,97,238,0.12);
+    }
+    .opt-card.selected .opt-icon { color: #4361ee; }
+    .opt-card.selected .opt-check { opacity: 1; transform: scale(1); }
+    .opt-check {
+      opacity: 0; transform: scale(0); transition: all .18s ease;
+    }
+    /* 步骤条 */
+    .step-dot {
+      transition: all .3s ease;
+    }
+    .step-line { transition: background-color .3s ease; }
+    /* 输入框聚焦 */
+    .field-input:focus {
+      border-color: #4361ee;
+      box-shadow: 0 0 0 3px rgba(67,97,238,0.12);
+      outline: none;
+    }
+    select.field-input {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239ca3af'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 1.1em;
+      padding-right: 2.5rem;
+    }
+  </style>
+  <link rel="stylesheet" href="styles.css?v=11">
+  <script src="theme.js?v=3"></script>
+  <script src="main.js?v=4"></script>
+  <script src="icon.js?v=3"></script>
+  <script src="region-data.js?v=1"></script>
+</head>
+<body class="font-sans min-h-screen">
+  <!-- 顶部导航 -->
+  <nav class="bg-white nav-glow border-b border-gray-100 sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+      <a href="index.html" class="flex items-center space-x-3">
+        <img src="logo.png" alt="启途鉴约" class="w-10 h-10 rounded-lg object-contain">
+        <span class="text-2xl font-black bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent" style="font-family:'PingFang SC','Microsoft YaHei',sans-serif;letter-spacing:1px;">
+          启途鉴约 <span class="text-gray-400 font-light" style="font-size:0.55em;letter-spacing:0.12em;">PACTPATH</span>
+        </span>
+      </a>
+      <div class="flex items-center space-x-3">
+        <button class="theme-toggle" title="切换深色模式"></button>
+        <button onclick="skipAll()" class="text-sm text-gray-400 hover:text-primary transition">跳过引导，直接进入 →</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-6xl mx-auto px-6 py-8">
+    <!-- 标题 -->
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold text-gray-800">完善你的资料</h1>
+      <p class="text-sm text-gray-500 mt-1">告诉我们你的情况，AI 能提供更贴合你的合同审查建议（涉及隐私的项可跳过）</p>
+    </div>
+
+    <!-- 步骤进度条 -->
+    <div class="bg-white rounded-2xl shadow-sm p-6 mb-6">
+      <div class="flex items-center">
+        <!-- 步骤1 -->
+        <div class="flex items-center">
+          <div id="dot1" class="step-dot w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-primary text-white">1</div>
+          <span class="ml-2 text-sm font-medium text-gray-800">基本身份</span>
+        </div>
+        <div id="line1" class="step-line flex-1 h-0.5 mx-4 bg-gray-200"></div>
+        <!-- 步骤2 -->
+        <div class="flex items-center">
+          <div id="dot2" class="step-dot w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-gray-200 text-gray-400">2</div>
+          <span class="ml-2 text-sm font-medium text-gray-400">合同偏好</span>
+        </div>
+        <div id="line2" class="step-line flex-1 h-0.5 mx-4 bg-gray-200"></div>
+        <!-- 步骤3 -->
+        <div class="flex items-center">
+          <div id="dot3" class="step-dot w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-gray-200 text-gray-400">3</div>
+          <span class="ml-2 text-sm font-medium text-gray-400">地区与经历</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主体：左表单 + 右预览 -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- 左侧表单区 -->
+      <div class="lg:col-span-2">
+        <div class="bg-white rounded-2xl shadow-sm p-8 min-h-[460px]">
+
+          <!-- ========== 步骤一：基本身份 ========== -->
+          <div id="step1" class="step-content">
+            <h2 class="text-lg font-semibold text-gray-800 mb-1">基本身份</h2>
+            <p class="text-sm text-gray-500 mb-6">选择你的职业阶段和所在行业</p>
+
+            <div class="mb-6">
+              <label class="block text-sm text-gray-700 font-medium mb-3">职业阶段</label>
+              <div id="careerStage" class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                <!-- 卡片由 JS 渲染 -->
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-700 font-medium mb-3">所在行业</label>
+              <div id="industry" class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                <!-- 卡片由 JS 渲染 -->
+              </div>
+            </div>
+          </div>
+
+          <!-- ========== 步骤二：合同偏好 ========== -->
+          <div id="step2" class="step-content hidden">
+            <h2 class="text-lg font-semibold text-gray-800 mb-1">合同偏好</h2>
+            <p class="text-sm text-gray-500 mb-6">选择你常签的合同类型和法务支持情况</p>
+
+            <div class="mb-6">
+              <label class="block text-sm text-gray-700 font-medium mb-3">常签合同类型 <span class="text-xs text-gray-400 font-normal">（可多选）</span></label>
+              <div id="contractTypes" class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                <!-- 卡片由 JS 渲染 -->
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-700 font-medium mb-3">是否有法务支持</label>
+              <div id="legalSupport" class="grid grid-cols-3 gap-3">
+                <!-- 卡片由 JS 渲染 -->
+              </div>
+            </div>
+          </div>
+
+          <!-- ========== 步骤三：地区与经历 ========== -->
+          <div id="step3" class="step-content hidden">
+            <h2 class="text-lg font-semibold text-gray-800 mb-1">地区与经历</h2>
+            <p class="text-sm text-gray-500 mb-6">选择所在地区，补充过往合同经历（选填）</p>
+
+            <div class="mb-6">
+              <label class="block text-sm text-gray-700 font-medium mb-3">所在地区</label>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <select id="province" class="field-input w-full px-4 py-3 border border-gray-300 rounded-lg text-sm bg-white">
+                  <option value="">请选择省份</option>
+                </select>
+                <select id="city" class="field-input w-full px-4 py-3 border border-gray-300 rounded-lg text-sm bg-white" disabled>
+                  <option value="">请选择城市</option>
+                </select>
+                <select id="district" class="field-input w-full px-4 py-3 border border-gray-300 rounded-lg text-sm bg-white" disabled>
+                  <option value="">请选择区/县</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-700 font-medium mb-3">过往合同经历 <span class="text-xs text-gray-400 font-normal">（选填）</span></label>
+              <textarea id="experience" rows="5"
+                placeholder="简单描述你过往签过的合同类型、遇到的问题或关注的权益点，有助于 AI 更精准地帮你审查..."
+                class="field-input w-full px-4 py-3 border border-gray-300 rounded-lg text-sm resize-none"></textarea>
+              <p class="text-xs text-gray-400 mt-2"><i data-lucide="lightbulb" class="icon-sm"></i> 选填，不会影响核心功能使用</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部操作按钮 -->
+        <div class="flex items-center justify-between mt-6">
+          <button id="prevBtn" onclick="prevStep()" class="px-6 py-2.5 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition text-sm disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+            上一步
+          </button>
+          <div class="flex space-x-3">
+            <button id="skipBtn" onclick="skipAll()" class="px-6 py-2.5 text-gray-500 hover:text-gray-700 transition text-sm">
+              跳过
+            </button>
+            <button id="nextBtn" onclick="nextStep()" class="px-8 py-2.5 bg-gradient-to-r from-primary to-secondary text-white rounded-lg font-medium hover:shadow-lg transition text-sm">
+              下一步
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：资料完善度 + 已填预览 -->
+      <div class="lg:col-span-1">
+        <div class="bg-white rounded-2xl shadow-sm p-6 sticky top-6">
+          <!-- 环形进度 -->
+          <h3 class="text-sm font-semibold text-gray-700 mb-4">资料完善度</h3>
+          <div class="flex flex-col items-center mb-6">
+            <div class="relative w-40 h-40">
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="#eef2ff" stroke-width="10"></circle>
+                <circle id="progressRing" cx="60" cy="60" r="52" fill="none"
+                  stroke="url(#grad)" stroke-width="10" stroke-linecap="round"
+                  stroke-dasharray="326.7" stroke-dashoffset="326.7"
+                  class="ring-load"
+                  style="transition: stroke-dashoffset .6s ease;"></circle>
+                <defs>
+                  <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#4361ee"></stop>
+                    <stop offset="100%" stop-color="#7c3aed"></stop>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="progressText" class="text-3xl font-bold text-gray-800">0%</span>
+                <span class="text-xs text-gray-400 mt-1">完善中</span>
+              </div>
+            </div>
+            <p id="progressTip" class="text-xs text-gray-400 mt-3 text-center">继续完善以获得更精准的建议</p>
+          </div>
+
+          <!-- 已填信息预览 -->
+          <div class="border-t border-gray-100 pt-4">
+            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">已填信息</h4>
+            <div id="filledList" class="space-y-2 text-sm">
+              <p class="text-gray-400 text-xs">暂无填写内容</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============ 省市区数据（全国完整版，来自 region-data.js） ============
+    const REGION_DATA = window.REGION_DATA;
+
+    // ============ 选项配置 ============
+    const CAREER_STAGES = [
+      { value: "应届生", icon: "graduation-cap", desc: "即将毕业或刚毕业" },
+      { value: "职场新人", icon: "sprout", desc: "工作 1-3 年" },
+      { value: "资深从业者", icon: "briefcase", desc: "工作 3 年以上" },
+      { value: "灵活就业", icon: "refresh-cw", desc: "自由职业/兼职" },
+      { value: "初次创业", icon: "rocket", desc: "正在创业" },
+      { value: "其他", icon: "sparkles", desc: "其他情况" },
+    ];
+
+    const INDUSTRIES = [
+      { value: "互联网", icon: "laptop" },
+      { value: "制造业", icon: "factory" },
+      { value: "服务业", icon: "concierge-bell" },
+      { value: "金融", icon: "wallet" },
+      { value: "教育", icon: "book-open" },
+      { value: "其他", icon: "pin" },
+    ];
+
+    const CONTRACT_TYPES = [
+      { value: "实习协议", icon: "pen-line" },
+      { value: "劳动合同", icon: "file-text" },
+      { value: "劳务协议", icon: "clipboard-list" },
+      { value: "兼职协议", icon: "clock" },
+      { value: "合作协议", icon: "handshake" },
+      { value: "保密协议", icon: "lock" },
+    ];
+
+    const LEGAL_SUPPORTS = [
+      { value: "有", icon: "check-check", desc: "公司法务/律师协助" },
+      { value: "没有", icon: "x-circle", desc: "无专业法务支持" },
+      { value: "不确定", icon: "help-circle", desc: "不清楚是否有" },
+    ];
+
+    // ============ 状态 ============
+    const profile = {
+      careerStage: "",
+      industry: "",
+      contractTypes: [],
+      legalSupport: "",
+      province: "",
+      city: "",
+      district: "",
+      experience: "",
+    };
+    let currentStep = 1;
+
+    // ============ 渲染选项卡片 ============
+    function renderCards(containerId, options, multiSelect, key) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = options.map(opt => `
+        <div class="opt-card rounded-xl p-4 flex items-center space-x-3" data-value="${opt.value}">
+          <span class="text-2xl opt-icon"><i data-lucide="${opt.icon}" class="icon-lg"></i></span>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-gray-800">${opt.value}</p>
+            ${opt.desc ? `<p class="text-xs text-gray-400 truncate">${opt.desc}</p>` : ''}
+          </div>
+          <div class="opt-check w-5 h-5 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
+            <svg class="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.opt-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const val = card.dataset.value;
+          if (multiSelect) {
+            const arr = profile[key];
+            const idx = arr.indexOf(val);
+            if (idx >= 0) { arr.splice(idx, 1); card.classList.remove('selected'); }
+            else { arr.push(val); card.classList.add('selected'); }
+          } else {
+            container.querySelectorAll('.opt-card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            profile[key] = val;
+          }
+          updateProgress();
+        });
+      });
+    }
+
+    // ============ 步骤控制 ============
+    function showStep(n) {
+      currentStep = n;
+      document.querySelectorAll('.step-content').forEach((el, i) => {
+        el.classList.toggle('hidden', i !== n - 1);
+      });
+      // 步骤条样式
+      for (let i = 1; i <= 3; i++) {
+        const dot = document.getElementById('dot' + i);
+        const line = document.getElementById('line' + (i - 1));
+        if (i < n) {
+          dot.className = 'step-dot w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-green-500 text-white';
+          dot.innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>';
+          if (line) line.className = 'step-line flex-1 h-0.5 mx-4 bg-green-500';
+        } else if (i === n) {
+          dot.className = 'step-dot w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-primary text-white';
+          dot.textContent = i;
+          if (line) line.className = 'step-line flex-1 h-0.5 mx-4 bg-primary';
+        } else {
+          dot.className = 'step-dot w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-gray-200 text-gray-400';
+          dot.textContent = i;
+          if (line) line.className = 'step-line flex-1 h-0.5 mx-4 bg-gray-200';
+        }
+      }
+      // 按钮状态
+      document.getElementById('prevBtn').disabled = (n === 1);
+      const nextBtn = document.getElementById('nextBtn');
+      nextBtn.textContent = (n === 3) ? '完成' : '下一步';
+      updateProgress();
+    }
+
+    function nextStep() {
+      if (currentStep < 3) showStep(currentStep + 1);
+      else finish();
+    }
+    function prevStep() {
+      if (currentStep > 1) showStep(currentStep - 1);
+    }
+
+    // ============ 资料完善度计算 ============
+    function calcProgress() {
+      let score = 0;
+      if (profile.careerStage) score += 25;
+      if (profile.industry) score += 15;
+      if (profile.contractTypes.length > 0) score += 15;
+      if (profile.legalSupport) score += 10;
+      // 地区作为一个问题组：选到“市”即视为完整（省 10 + 市 15）；区县为更细粒度，不计分
+      if (profile.province) score += 10;
+      if (profile.city) score += 15;
+      if (profile.experience.trim()) score += 10;
+      return Math.min(100, score);
+    }
+
+    function updateProgress() {
+      const pct = calcProgress();
+      const ring = document.getElementById('progressRing');
+      const circumference = 2 * Math.PI * 52; // ≈ 326.7
+      ring.style.strokeDashoffset = circumference * (1 - pct / 100);
+      document.getElementById('progressText').textContent = pct + '%';
+
+      const tip = document.getElementById('progressTip');
+      if (pct === 0) tip.textContent = '开始填写以获得更精准的建议';
+      else if (pct < 50) tip.textContent = '继续完善以获得更精准的建议';
+      else if (pct < 90) tip.textContent = '资料较为完善，建议补全剩余项';
+      else tip.textContent = '资料完善度很高，AI 能精准为你服务！';
+
+      // 已填信息预览
+      const list = document.getElementById('filledList');
+      const items = [];
+      if (profile.careerStage) items.push({ label: '职业阶段', value: profile.careerStage });
+      if (profile.industry) items.push({ label: '所在行业', value: profile.industry });
+      if (profile.contractTypes.length) items.push({ label: '常签合同', value: profile.contractTypes.join('、') });
+      if (profile.legalSupport) items.push({ label: '法务支持', value: profile.legalSupport });
+      const region = [profile.province, profile.city, profile.district].filter(Boolean).join(' ');
+      if (region) items.push({ label: '所在地区', value: region });
+      if (profile.experience.trim()) items.push({ label: '过往经历', value: profile.experience.trim().slice(0, 30) + (profile.experience.trim().length > 30 ? '...' : '') });
+
+      if (items.length === 0) {
+        list.innerHTML = '<p class="text-gray-400 text-xs">暂无填写内容</p>';
+      } else {
+        list.innerHTML = items.map(it => `
+          <div class="flex justify-between items-start">
+            <span class="text-gray-400 text-xs flex-shrink-0 mr-2">${it.label}</span>
+            <span class="text-gray-700 text-xs text-right">${it.value}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    // ============ 省市区联动 ============
+    function initRegion() {
+      const provSel = document.getElementById('province');
+      const citySel = document.getElementById('city');
+      const distSel = document.getElementById('district');
+
+      Object.keys(REGION_DATA).forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p; opt.textContent = p;
+        provSel.appendChild(opt);
+      });
+
+      provSel.addEventListener('change', () => {
+        profile.province = provSel.value;
+        citySel.innerHTML = '<option value="">请选择城市</option>';
+        distSel.innerHTML = '<option value="">请选择区/县</option>';
+        distSel.disabled = true;
+        if (provSel.value) {
+          const cities = Object.keys(REGION_DATA[provSel.value]);
+          cities.forEach(c => {
+            const o = document.createElement('option');
+            o.value = c; o.textContent = c;
+            citySel.appendChild(o);
+          });
+          citySel.disabled = false;
+        } else {
+          citySel.disabled = true;
+        }
+        profile.city = ''; profile.district = '';
+        updateProgress();
+      });
+
+      citySel.addEventListener('change', () => {
+        profile.city = citySel.value;
+        distSel.innerHTML = '<option value="">请选择区/县</option>';
+        if (citySel.value && profile.province) {
+          const dists = REGION_DATA[profile.province][citySel.value] || [];
+          dists.forEach(d => {
+            const o = document.createElement('option');
+            o.value = d; o.textContent = d;
+            distSel.appendChild(o);
+          });
+          distSel.disabled = false;
+        } else {
+          distSel.disabled = true;
+        }
+        profile.district = '';
+        updateProgress();
+      });
+
+      distSel.addEventListener('change', () => {
+        profile.district = distSel.value;
+        updateProgress();
+      });
+
+      document.getElementById('experience').addEventListener('input', (e) => {
+        profile.experience = e.target.value;
+        updateProgress();
+      });
+    }
+
+    // ============ 完成 / 跳过 ============
+    function finish() {
+      saveProfile();
+      gotoWorkbench();
+    }
+    function skipAll() {
+      saveProfile();
+      gotoWorkbench();
+    }
+    async function saveProfile() {
+      try {
+        localStorage.setItem('qitujianyue_profile', JSON.stringify(profile));
+        // 同步到数据库
+        const token = localStorage.getItem('qitujianyue_token');
+        if (token) {
+          await fetch('/api/user/profile', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify(profile),
+          });
+        }
+      } catch (e) {}
+    }
+    function gotoWorkbench() {
+      window.location.href = 'workbench.html';
+    }
+
+    // ============ 初始化 ============
+    renderCards('careerStage', CAREER_STAGES, false, 'careerStage');
+    renderCards('industry', INDUSTRIES, false, 'industry');
+    renderCards('contractTypes', CONTRACT_TYPES, true, 'contractTypes');
+    renderCards('legalSupport', LEGAL_SUPPORTS, false, 'legalSupport');
+    initRegion();
+    showStep(1);
+    LucideIcon.refresh();
+
+    // 恢复已填资料（如果有）
+    try {
+      const saved = JSON.parse(localStorage.getItem('qitujianyue_profile') || '{}');
+      Object.assign(profile, saved);
+      // 恢复选中状态
+      if (profile.careerStage) selectCard('careerStage', profile.careerStage);
+      if (profile.industry) selectCard('industry', profile.industry);
+      profile.contractTypes.forEach(v => selectCard('contractTypes', v));
+      if (profile.legalSupport) selectCard('legalSupport', profile.legalSupport);
+      if (profile.province) {
+        document.getElementById('province').value = profile.province;
+        document.getElementById('province').dispatchEvent(new Event('change'));
+      }
+      if (profile.city) {
+        document.getElementById('city').value = profile.city;
+        document.getElementById('city').dispatchEvent(new Event('change'));
+      }
+      if (profile.district) {
+        document.getElementById('district').value = profile.district;
+      }
+      if (profile.experience) {
+        document.getElementById('experience').value = profile.experience;
+      }
+      updateProgress();
+    } catch (e) {}
+
+    function selectCard(containerId, value) {
+      const card = document.querySelector(`#${containerId} .opt-card[data-value="${value}"]`);
+      if (card) card.classList.add('selected');
+    }
+  </script>
+  <script>LucideIcon.init();</script>
+</body>
+</html>

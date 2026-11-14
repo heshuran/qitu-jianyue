@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 / 注册 - 启途鉴约</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#764ba2',
+            secondary: '#667eea',
+            riskHigh: '#E63946',
+            riskMid: '#F4A261',
+            riskLow: '#2A9D8F',
+          },
+          fontFamily: { sans: ['Microsoft YaHei', 'PingFang SC', 'sans-serif'] },
+          keyframes: {
+            'fade-up': {
+              '0%': { opacity: '0', transform: 'translateY(12px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            'float-slow': {
+              '0%,100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-10px)' },
+            },
+            'breathe': {
+              '0%,100%': { opacity: '.85' },
+              '50%': { opacity: '1' },
+            },
+          },
+          animation: {
+            'fade-up': 'fade-up .6s ease both',
+            'float-slow': 'float-slow 6s ease-in-out infinite',
+            'breathe': 'breathe 8s ease-in-out infinite',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body { height: 100%; }
+    /* 粒子画布 */
+    #particleCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    /* 左侧紫色渐变背景 */
+    .brand-overlay {
+      background:
+        radial-gradient(circle at 20% 30%, rgba(167,139,250,0.25), transparent 45%),
+        radial-gradient(circle at 80% 70%, rgba(118,75,162,0.40), transparent 50%),
+        linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      animation: breathe 8s ease-in-out infinite;
+    }
+    /* 输入框：极细边框 + 聚焦紫色 */
+    .input-field {
+      transition: all .2s ease;
+      border-color: #E2E8F0 !important;
+      border-radius: 4px !important;
+    }
+    .input-field:focus {
+      border-color: #764ba2 !important;
+      box-shadow: 0 0 0 3px rgba(118,75,162,0.12);
+    }
+    .input-field.error {
+      border-color: #E63946 !important;
+      box-shadow: 0 0 0 3px rgba(230,57,70,0.1);
+    }
+    /* 轮播 */
+    .value-item { display: none; }
+    .value-item.active { display: block; animation: fade-up .5s ease both; }
+    @keyframes fade-up {
+      0% { opacity: 0; transform: translateY(12px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=11">
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <script src="theme.js?v=3"></script>
+  <script src="main.js?v=4"></script>
+  <script src="icon.js?v=3"></script>
+</head>
+<body class="font-sans bg-gray-50">
+  <div class="min-h-screen flex">
+
+    <!-- ============ 左侧品牌区 ============ -->
+    <div class="relative hidden lg:flex lg:w-1/2 xl:w-[55%] overflow-hidden brand-overlay">
+      <canvas id="particleCanvas"></canvas>
+      <!-- 流光光斑 -->
+      <div class="absolute top-1/4 left-1/4 w-72 h-72 rounded-full blur-3xl animate-float-slow" style="background:rgba(167,139,250,0.25);"></div>
+      <div class="absolute bottom-1/4 right-1/4 w-96 h-96 rounded-full blur-3xl animate-float-slow" style="background:rgba(118,75,162,0.40);animation-delay:-3s"></div>
+
+      <div class="relative z-10 flex flex-col justify-center px-12 xl:px-20 text-white w-full">
+        <!-- Logo -->
+        <div class="flex items-center space-x-3 mb-10">
+          <img src="logo.png" alt="启途鉴约" class="w-12 h-12 rounded-xl object-contain">
+          <span class="text-2xl font-black tracking-wide">启途鉴约</span>
+        </div>
+
+        <!-- 主标题 -->
+        <h1 class="text-5xl xl:text-6xl font-black leading-tight mb-3" style="font-family:'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;letter-spacing:2px;">
+          启途鉴约 <span class="text-white/50 font-light" style="letter-spacing:0.12em;">PACTPATH</span>
+        </h1>
+        <p class="text-lg xl:text-xl text-white/80 mb-12">
+          上传合同，AI 站在你的立场
+        </p>
+
+        <!-- 价值点轮播 -->
+        <div class="space-y-6 min-h-[200px]">
+          <div class="value-item active">
+            <div class="flex items-center space-x-4 mb-3">
+              <div class="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center border border-white/20">
+                <i data-lucide="eye" class="w-7 h-7"></i>
+              </div>
+              <h3 class="text-2xl font-semibold">看得懂</h3>
+            </div>
+            <p class="text-white/70 text-base leading-relaxed max-w-md">
+              复杂的法律条款，AI 用大白话逐条翻译，让你一眼看懂每一份合同里藏着的坑。
+            </p>
+          </div>
+
+          <div class="value-item">
+            <div class="flex items-center space-x-4 mb-3">
+              <div class="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center border border-white/20">
+                <i data-lucide="users" class="w-7 h-7"></i>
+              </div>
+              <h3 class="text-2xl font-semibold">有人帮</h3>
+            </div>
+            <p class="text-white/70 text-base leading-relaxed max-w-md">
+              站在求职者立场，对照劳动法逐条审查风险，给出法律依据、修改建议与协商话术。
+            </p>
+          </div>
+
+          <div class="value-item">
+            <div class="flex items-center space-x-4 mb-3">
+              <div class="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center border border-white/20">
+                <i data-lucide="message-circle" class="w-7 h-7"></i>
+              </div>
+              <h3 class="text-2xl font-semibold">会谈判</h3>
+            </div>
+            <p class="text-white/70 text-base leading-relaxed max-w-md">
+              针对每条风险条款，提供温和/强硬两套协商话术，帮你守住权益底线，从容签约。
+            </p>
+          </div>
+        </div>
+
+        <!-- 轮播指示点 -->
+        <div class="flex space-x-2 mt-8">
+          <span class="dot w-8 h-1.5 rounded-full bg-white cursor-pointer transition-all"></span>
+          <span class="dot w-1.5 h-1.5 rounded-full bg-white/40 cursor-pointer transition-all"></span>
+          <span class="dot w-1.5 h-1.5 rounded-full bg-white/40 cursor-pointer transition-all"></span>
+        </div>
+
+        <!-- 底部 -->
+        <p class="absolute bottom-8 left-12 xl:left-20 text-white/40 text-xs">
+          启途鉴约 © 2025 · AI 辅助合同风险审查与谈判决策平台
+        </p>
+      </div>
+    </div>
+
+    <!-- ============ 右侧表单区 ============ -->
+    <div class="w-full lg:w-1/2 xl:w-[45%] flex items-center justify-center px-6 py-10 bg-gray-50">
+      <div class="w-full max-w-md">
+        <!-- 移动端 Logo -->
+        <div class="lg:hidden flex items-center justify-center space-x-3 mb-8">
+          <img src="logo.png" alt="启途鉴约" class="w-10 h-10 rounded-lg object-contain">
+          <span class="text-2xl font-black gradient-text" style="letter-spacing:1px;">
+            启途鉴约 <span class="text-gray-400 font-light" style="font-size:0.55em;letter-spacing:0.12em;">PACTPATH</span>
+          </span>
+        </div>
+
+        <div class="bg-white shadow-xl p-8" style="border:1px solid #E2E8F0;border-radius:6px;">
+          <div class="flex items-start justify-between mb-1">
+            <h1 class="text-2xl font-bold text-gray-800">欢迎回来</h1>
+            <div class="flex items-center gap-2">
+              <a href="index.html" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-500 hover:text-primary hover:bg-primary/5 rounded-lg transition" title="返回首页">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+                <span>返回首页</span>
+              </a>
+              <button class="theme-toggle" title="切换深色模式"></button>
+            </div>
+          </div>
+          <p class="text-sm text-gray-500 mb-6">登录或注册，开启你的合同守护者</p>
+
+          <!-- Tab 切换 -->
+          <div id="tabBar" class="flex bg-gray-100 p-1 mb-6" style="border-radius:4px;">
+            <button id="tabLogin" class="flex-1 py-2.5 text-sm font-medium bg-white text-primary shadow-sm transition" style="border-radius:4px;">登录</button>
+            <button id="tabRegister" class="flex-1 py-2.5 text-sm font-medium rounded-lg text-gray-500 transition">注册</button>
+          </div>
+
+          <!-- ============ 登录表单 ============ -->
+          <form id="loginForm" class="space-y-4">
+            <div>
+              <label class="block text-sm text-gray-600 mb-1.5">账号</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                  <i data-lucide="user" class="w-5 h-5"></i>
+                </span>
+                <input id="loginAccount" type="text" autocomplete="username"
+                  placeholder="用户名或注册邮箱"
+                  class="input-field w-full pl-11 pr-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none">
+              </div>
+              <p id="loginAccountErr" class="text-xs text-riskHigh mt-1 hidden"></p>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1.5">密码</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                  <i data-lucide="lock" class="w-5 h-5"></i>
+                </span>
+                <input id="loginPassword" type="password" autocomplete="current-password"
+                  placeholder="请输入登录密码"
+                  class="input-field w-full pl-11 pr-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none">
+              </div>
+              <p id="loginPwdErr" class="text-xs text-riskHigh mt-1 hidden"></p>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="button" id="gotoForgot" class="text-xs text-gray-400 hover:text-primary transition">忘记密码？</button>
+            </div>
+
+            <button type="submit" class="w-full py-3 text-white font-medium hover:shadow-lg transition" style="background:#667eea;border:1px solid #667eea;border-radius:4px;">
+              登录
+            </button>
+
+          </form>
+
+          <!-- ============ 注册表单 ============ -->
+          <form id="registerForm" class="space-y-4 hidden">
+            <div>
+              <label class="block text-sm text-gray-600 mb-1.5">用户名</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                  <i data-lucide="user" class="w-5 h-5"></i>
+                </span>
+                <input id="regUsername" type="text" maxlength="32" autocomplete="username"
+                  placeholder="3-32 个字符，作为登录账号"
+                  class="input-field w-full pl-11 pr-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none">
+              </div>
+              <p id="regUserErr" class="text-xs text-riskHigh mt-1 hidden"></p>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1.5">邮箱</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                  <i data-lucide="mail" class="w-5 h-5"></i>
+                </span>
+                <input id="regEmail" type="email" autocomplete="email"
+                  placeholder="用于接收验证码和找回密码"
+                  class="input-field w-full pl-11 pr-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none">
+              </div>
+              <p id="regEmailErr" class="text-xs text-riskHigh mt-1 hidden"></p>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1.5">验证码</label>
+              <div class="flex space-x-2">
+                <div class="relative flex-1">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                    <i data-lucide="key" class="w-5 h-5"></i>
+                  </span>
+                  <input id="regCode" type="text" maxlength="6" autocomplete="one-time-code"
+                    placeholder="请输入验证码"
+                    class="input-field w-full pl-11 pr-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none">
+                </div>
+                <button type="button" id="regGetCode" class="px-4 py-3 text-sm border whitespace-nowrap transition disabled:opacity-50 disabled:cursor-not-allowed" style="color:#764ba2;border-color:#764ba2;border-radius:4px;">
+                  获取验证码
+                </button>
+              </div>
+              <p id="regCodeErr" class="text-xs text-riskHigh mt-1 hidden"></p>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1.5">设置密码</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                  <i data-lucide="lock" class="w-5 h-5"></i>
+                </span>
+                <input id="regPassword" type="password" autocomplete="new-password"
+                  placeholder="6-64 位字符"
+                  class="input-field w-full pl-11 pr-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none">
+              </div>
+              <p id="regPwdErr" class="text-xs text-riskHigh mt-1 hidden"></p>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1.5">确认密码</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                  <i data-lucide="shield-check" class="w-5 h-5"></i>
+                </span>
+                <input id="regPassword2" type="password" autocomplete="new-password"
+                  placeholder="再次输入密码"
+                  class="input-field w-full pl-11 pr-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none">
+              </div>
+              <p id="regPwd2Err" class="text-xs text-riskHigh mt-1 hidden"></p>
+            </div>
+
+            <label class="flex items-start space-x-2 cursor-pointer">
+              <input id="regAgree" type="checkbox" class="mt-0.5 w-4 h-4 text-primary rounded border-gray-300 focus:ring-primary">
+              <span class="text-xs text-gray-500">我已阅读并同意 <a href="#" class="text-primary hover:underline" onclick="event.preventDefault()">《用户协议》</a> 和 <a href="#" class="text-primary hover:underline" onclick="event.preventDefault()">《隐私政策》</a></span>
+            </label>
+
+            <button type="submit" class="w-full py-3 text-white font-medium hover:shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed" id="regSubmitBtn" disabled style="background:#667eea;border:1px solid #667eea;border-radius:4px;">
+              注册并登录
+            </button>
+          </form>
+
+          <!-- ============ 忘记密码表单 ============ -->
+          <form id="forgotForm" class="space-y-4 hidden">
+            <p class="text-xs text-gray-400">输入注册邮箱，验证码校验通过后设置新密码</p>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1.5">注册邮箱</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                  <i data-lucide="mail" class="w-5 h-5"></i>
+                </span>
+                <input id="fpEmail" type="email" autocomplete="email"
+                  placeholder="请输入注册时使用的邮箱"
+                  class="input-field w-full pl-11 pr-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none">
+              </div>
+              <p id="fpEmailErr" class="text-xs text-riskHigh mt-1 hidden"></p>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1.5">验证码</label>
+              <div class="flex space-x-2">
+                <div class="relative flex-1">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                    <i data-lucide="key" class="w-5 h-5"></i>
+                  </span>
+                  <input id="fpCode" type="text" maxlength="6" autocomplete="one-time-code"
+                    placeholder="请输入邮箱验证码"
+                    class="input-field w-full pl-11 pr-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none">
+                </div>
+                <button type="button" id="fpGetCode" class="px-4 py-3 text-sm border whitespace-nowrap transition disabled:opacity-50 disabled:cursor-not-allowed" style="color:#764ba2;border-color:#764ba2;border-radius:4px;">
+                  获取验证码
+                </button>
+              </div>
+              <p id="fpCodeErr" class="text-xs text-riskHigh mt-1 hidden"></p>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1.5">新密码</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                  <i data-lucide="lock" class="w-5 h-5"></i>
+                </span>
+                <input id="fpPassword" type="password" autocomplete="new-password"
+                  placeholder="6-64 位字符"
+                  class="input-field w-full pl-11 pr-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none">
+              </div>
+              <p id="fpPwdErr" class="text-xs text-riskHigh mt-1 hidden"></p>
+            </div>
+
+            <div>
+              <label class="block text-sm text-gray-600 mb-1.5">确认新密码</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                  <i data-lucide="shield-check" class="w-5 h-5"></i>
+                </span>
+                <input id="fpPassword2" type="password" autocomplete="new-password"
+                  placeholder="再次输入新密码"
+                  class="input-field w-full pl-11 pr-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none">
+              </div>
+              <p id="fpPwd2Err" class="text-xs text-riskHigh mt-1 hidden"></p>
+            </div>
+
+            <button type="submit" class="w-full py-3 text-white font-medium hover:shadow-lg transition" style="background:#667eea;border:1px solid #667eea;border-radius:4px;">
+              重置密码
+            </button>
+
+            <div class="flex justify-center">
+              <button type="button" id="backToLogin" class="text-xs text-gray-400 hover:text-primary transition">返回登录</button>
+            </div>
+          </form>
+
+          <!-- 错误提示 -->
+          <p id="errorMsg" class="text-sm text-riskHigh text-center mt-4 hidden"></p>
+        </div>
+
+        <!-- 底部承诺 -->
+        <p class="text-center text-xs text-gray-400 mt-6">
+          <i data-lucide="lock" class="icon-sm"></i> 我们承诺保护您的个人信息，合同数据仅用于本次审查
+        </p>
+        <p class="text-center text-xs text-gray-400 mt-2">
+          <a href="#" class="hover:text-primary" onclick="event.preventDefault()">用户协议</a>
+          <span class="mx-1">·</span>
+          <a href="#" class="hover:text-primary" onclick="event.preventDefault()">隐私政策</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 资料完善引导弹窗 ============ -->
+  <div id="onboardingModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white p-8 w-full max-w-sm text-center animate-fade-up" style="border:1px solid #E2E8F0;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,0.08);">
+      <div class="w-16 h-16 mx-auto mb-5 flex items-center justify-center" style="background:#764ba2;border-radius:6px;">
+        <i data-lucide="check" class="w-8 h-8 text-white"></i>
+      </div>
+      <h3 class="text-xl font-bold text-gray-800 mb-2">登录成功</h3>
+      <p class="text-sm text-gray-500 mb-6">欢迎加入启途鉴约，AI 已就绪，随时帮你审查合同。</p>
+      <button id="onboardingGo" class="w-full py-3 text-white font-medium hover:shadow-lg transition" style="background:#667eea;border:1px solid #667eea;border-radius:4px;">
+        开始使用
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = 'qitujianyue_token';
+    const USER_KEY = 'qitujianyue_username';
+
+    // 已登录用户访问此页直接跳工作台
+    if (localStorage.getItem(TOKEN_KEY)) {
+      window.location.href = 'workbench.html';
+    }
+
+    // ============== 粒子流光动画 ==============
+    (function () {
+      const canvas = document.getElementById('particleCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w, h, particles = [];
+      const COLORS = ['rgba(255,255,255,0.55)', 'rgba(0,123,255,0.55)', 'rgba(10,25,47,0.5)', 'rgba(192,224,248,0.45)'];
+
+      function resize() {
+        w = canvas.width = canvas.offsetWidth;
+        h = canvas.height = canvas.offsetHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      function init() {
+        particles = [];
+        const count = Math.min(70, Math.floor((w * h) / 18000));
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 2 + 0.5,
+            vx: (Math.random() - 0.5) * 0.4,
+            vy: (Math.random() - 0.5) * 0.4,
+            color: COLORS[Math.floor(Math.random() * COLORS.length)],
+          });
+        }
+      }
+      init();
+      window.addEventListener('resize', init);
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        // 连线
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 120) {
+              ctx.beginPath();
+              ctx.strokeStyle = `rgba(255,255,255,${0.12 * (1 - dist / 120)})`;
+              ctx.lineWidth = 0.6;
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(particles[j].x, particles[j].y);
+              ctx.stroke();
+            }
+          }
+        }
+        // 粒子
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0 || p.x > w) p.vx *= -1;
+          if (p.y < 0 || p.y > h) p.vy *= -1;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+        });
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    // ============== 价值点轮播 ==============
+    (function () {
+      const items = document.querySelectorAll('.value-item');
+      const dots = document.querySelectorAll('.dot');
+      let idx = 0;
+      function show(i) {
+        items.forEach((it, k) => it.classList.toggle('active', k === i));
+        dots.forEach((d, k) => {
+          if (k === i) {
+            d.classList.add('w-8');
+            d.classList.remove('w-1.5', 'bg-white/40');
+            d.classList.add('bg-white');
+          } else {
+            d.classList.remove('w-8');
+            d.classList.add('w-1.5', 'bg-white/40');
+            d.classList.remove('bg-white');
+          }
+        });
+        idx = i;
+      }
+      dots.forEach((d, k) => d.addEventListener('click', () => show(k)));
+      setInterval(() => show((idx + 1) % items.length), 3500);
+    })();
+
+    // ============== 视图切换（登录 / 注册 / 忘记密码） ==============
+    const tabBar = document.getElementById('tabBar');
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+    const forgotForm = document.getElementById('forgotForm');
+
+    function setTabActive(active) {
+      tabLogin.classList.toggle('bg-white', active === 'login');
+      tabLogin.classList.toggle('text-primary', active === 'login');
+      tabLogin.classList.toggle('shadow-sm', active === 'login');
+      tabLogin.classList.toggle('text-gray-500', active !== 'login');
+      tabRegister.classList.toggle('bg-white', active === 'register');
+      tabRegister.classList.toggle('text-primary', active === 'register');
+      tabRegister.classList.toggle('shadow-sm', active === 'register');
+      tabRegister.classList.toggle('text-gray-500', active !== 'register');
+    }
+
+    function showView(name) {
+      loginForm.classList.toggle('hidden', name !== 'login');
+      registerForm.classList.toggle('hidden', name !== 'register');
+      forgotForm.classList.toggle('hidden', name !== 'forgot');
+      // 忘记密码视图隐藏 Tab 栏
+      tabBar.classList.toggle('hidden', name === 'forgot');
+      if (name !== 'forgot') setTabActive(name);
+      hideError();
+    }
+    tabLogin.addEventListener('click', () => showView('login'));
+    tabRegister.addEventListener('click', () => showView('register'));
+    document.getElementById('gotoForgot').addEventListener('click', () => showView('forgot'));
+    document.getElementById('backToLogin').addEventListener('click', () => showView('login'));
+
+    // ============== 工具函数 ==============
+    function showError(msg) {
+      const el = document.getElementById('errorMsg');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+    function hideError() {
+      document.getElementById('errorMsg').classList.add('hidden');
+    }
+    function setFieldError(inputId, errId, msg) {
+      const input = document.getElementById(inputId);
+      const err = document.getElementById(errId);
+      if (msg) {
+        input.classList.add('error');
+        err.textContent = msg;
+        err.classList.remove('hidden');
+      } else {
+        input.classList.remove('error');
+        err.classList.add('hidden');
+      }
+    }
+    function isValidEmail(email) {
+      return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email.trim());
+    }
+
+    // 轻量提示（3秒消失）
+    let tipTimer = null;
+    function showTip(msg) {
+      let tip = document.getElementById('__toast');
+      if (!tip) {
+        tip = document.createElement('div');
+        tip.id = '__toast';
+        tip.className = 'fixed top-6 left-1/2 -translate-x-1/2 px-5 py-2.5 bg-gray-800/90 text-white text-sm rounded-lg z-[60] shadow-lg';
+        document.body.appendChild(tip);
+      }
+      tip.textContent = msg;
+      tip.classList.remove('hidden');
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(() => tip.classList.add('hidden'), 3000);
+    }
+
+    // ============== 验证码：真实发送 + 倒计时 ==============
+    function startCountdown(btn) {
+      let sec = 60;
+      btn.disabled = true;
+      btn.textContent = sec + 's 后重发';
+      const timer = setInterval(() => {
+        sec--;
+        if (sec <= 0) {
+          clearInterval(timer);
+          btn.disabled = false;
+          btn.textContent = '获取验证码';
+        } else {
+          btn.textContent = sec + 's 后重发';
+        }
+      }, 1000);
+    }
+
+    async function sendCode(purpose, email, btn, emailInputId, errId) {
+      if (!isValidEmail(email)) {
+        setFieldError(emailInputId, errId, '请输入正确的邮箱地址');
+        return;
+      }
+      setFieldError(emailInputId, errId, '');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '发送中...';
+      try {
+        const res = await fetch('/api/auth/send-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim(), purpose }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setFieldError(emailInputId, errId, data.detail || '验证码发送失败');
+          btn.disabled = false;
+          btn.textContent = origText;
+          return;
+        }
+        showTip('验证码已发送至 ' + email.trim() + '，请查收（注意垃圾邮件）');
+        startCountdown(btn);
+      } catch (err) {
+        setFieldError(emailInputId, errId, '连接服务器失败，请稍后重试');
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    }
+
+    document.getElementById('regGetCode').addEventListener('click', function () {
+      sendCode('register', document.getElementById('regEmail').value, this, 'regEmail', 'regEmailErr');
+    });
+    document.getElementById('fpGetCode').addEventListener('click', function () {
+      sendCode('reset', document.getElementById('fpEmail').value, this, 'fpEmail', 'fpEmailErr');
+    });
+
+    // ============== 实时校验 ==============
+    const loginAccount = document.getElementById('loginAccount');
+    const loginPassword = document.getElementById('loginPassword');
+    loginAccount.addEventListener('input', () => {
+      setFieldError('loginAccount', 'loginAccountErr',
+        loginAccount.value && loginAccount.value.trim().length < 2 ? '请输入用户名或邮箱' : '');
+    });
+
+    const regUsername = document.getElementById('regUsername');
+    regUsername.addEventListener('input', () => {
+      const v = regUsername.value.trim();
+      setFieldError('regUsername', 'regUserErr',
+        v && (v.length < 3 || v.length > 32) ? '用户名长度需为 3-32 字符' : '');
+      updateRegBtn();
+    });
+    const regEmail = document.getElementById('regEmail');
+    regEmail.addEventListener('input', () => {
+      setFieldError('regEmail', 'regEmailErr',
+        regEmail.value && !isValidEmail(regEmail.value) ? '邮箱格式不正确' : '');
+      updateRegBtn();
+    });
+    const regCode = document.getElementById('regCode');
+    regCode.addEventListener('input', () => {
+      setFieldError('regCode', 'regCodeErr',
+        regCode.value && regCode.value.length < 6 ? '请输入 6 位验证码' : '');
+      updateRegBtn();
+    });
+    const regPassword = document.getElementById('regPassword');
+    const regPassword2 = document.getElementById('regPassword2');
+    regPassword.addEventListener('input', () => {
+      if (regPassword.value && regPassword.value.length < 6) {
+        setFieldError('regPassword', 'regPwdErr', '密码至少 6 位');
+      } else {
+        setFieldError('regPassword', 'regPwdErr', '');
+      }
+      if (regPassword2.value) validatePwd2();
+      updateRegBtn();
+    });
+    regPassword2.addEventListener('input', validatePwd2);
+    function validatePwd2() {
+      if (regPassword2.value && regPassword2.value !== regPassword.value) {
+        setFieldError('regPassword2', 'regPwd2Err', '两次输入的密码不一致');
+      } else {
+        setFieldError('regPassword2', 'regPwd2Err', '');
+      }
+      updateRegBtn();
+    }
+    const regAgree = document.getElementById('regAgree');
+    const regSubmitBtn = document.getElementById('regSubmitBtn');
+    regAgree.addEventListener('change', updateRegBtn);
+    function updateRegBtn() {
+      const ok = regUsername.value.trim().length >= 3 &&
+                 isValidEmail(regEmail.value) &&
+                 regCode.value.length === 6 &&
+                 regPassword.value.length >= 6 &&
+                 regPassword2.value === regPassword.value &&
+                 regAgree.checked;
+      regSubmitBtn.disabled = !ok;
+    }
+
+    // 忘记密码实时校验
+    const fpEmail = document.getElementById('fpEmail');
+    const fpCode = document.getElementById('fpCode');
+    const fpPassword = document.getElementById('fpPassword');
+    const fpPassword2 = document.getElementById('fpPassword2');
+    fpEmail.addEventListener('input', () => {
+      setFieldError('fpEmail', 'fpEmailErr',
+        fpEmail.value && !isValidEmail(fpEmail.value) ? '邮箱格式不正确' : '');
+    });
+    fpCode.addEventListener('input', () => {
+      setFieldError('fpCode', 'fpCodeErr',
+        fpCode.value && fpCode.value.length < 6 ? '请输入 6 位验证码' : '');
+    });
+    fpPassword.addEventListener('input', () => {
+      setFieldError('fpPassword', 'fpPwdErr',
+        fpPassword.value && fpPassword.value.length < 6 ? '新密码至少 6 位' : '');
+      if (fpPassword2.value) validateFpPwd2();
+    });
+    fpPassword2.addEventListener('input', validateFpPwd2);
+    function validateFpPwd2() {
+      setFieldError('fpPassword2', 'fpPwd2Err',
+        fpPassword2.value && fpPassword2.value !== fpPassword.value ? '两次输入的密码不一致' : '');
+    }
+
+    // ============== 登录成功引导 ==============
+    async function showOnboarding(username, token) {
+      // 检查是否已完善个人资料：有资料 → 工作台，无资料 → 引导页
+      try {
+        const res = await fetch('/api/user/profile', {
+          headers: { 'Authorization': 'Bearer ' + token },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const profile = data.profile || {};
+          if (Object.keys(profile).length > 0) {
+            // 已有资料，直接进工作台
+            window.location.href = 'workbench.html';
+            return;
+          }
+        }
+      } catch (e) { /* 查询失败则走引导页 */ }
+      // 首次登录，进入资料完善引导页
+      window.location.href = 'onboarding.html';
+    }
+
+    // ============== 登录提交（账号 = 用户名或邮箱 + 密码） ==============
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideError();
+      const username = loginAccount.value.trim();
+      const password = loginPassword.value;
+      if (!username) {
+        setFieldError('loginAccount', 'loginAccountErr', '请输入用户名或邮箱');
+        return;
+      }
+      if (!password) {
+        setFieldError('loginPassword', 'loginPwdErr', '请输入登录密码');
+        return;
+      }
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        });
+        if (!res.ok) {
+          let msg = '登录失败，请检查账号和密码';
+          try { const d = await res.json(); msg = d.detail || msg; } catch (e) {}
+          showError(msg);
+          return;
+        }
+        const data = await res.json();
+        localStorage.setItem(TOKEN_KEY, data.token);
+        localStorage.setItem(USER_KEY, data.username);
+        showOnboarding(data.username, data.token);
+      } catch (err) {
+        showError(err.message ? '连接服务器失败：' + err.message : '网络错误，请检查网络后重试');
+      }
+    });
+
+    // ============== 注册提交（用户名 + 邮箱 + 验证码 + 密码） ==============
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideError();
+      const username = regUsername.value.trim();
+      const email = regEmail.value.trim();
+      const code = regCode.value.trim();
+      const password = regPassword.value;
+      const password2 = regPassword2.value;
+      if (username.length < 3 || username.length > 32) {
+        setFieldError('regUsername', 'regUserErr', '用户名长度需为 3-32 字符');
+        return;
+      }
+      if (!isValidEmail(email)) {
+        setFieldError('regEmail', 'regEmailErr', '请输入正确的邮箱地址');
+        return;
+      }
+      if (code.length !== 6) {
+        setFieldError('regCode', 'regCodeErr', '请输入 6 位验证码');
+        return;
+      }
+      if (password.length < 6) {
+        setFieldError('regPassword', 'regPwdErr', '密码至少 6 位');
+        return;
+      }
+      if (password !== password2) {
+        setFieldError('regPassword2', 'regPwd2Err', '两次输入的密码不一致');
+        return;
+      }
+      if (!regAgree.checked) {
+        showError('请先同意用户协议和隐私政策');
+        return;
+      }
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, email, code, password }),
+        });
+        if (!res.ok) {
+          let msg = '注册失败，请检查填写内容';
+          try { const d = await res.json(); msg = d.detail || msg; } catch (e) {}
+          showError(msg);
+          return;
+        }
+        const data = await res.json();
+        localStorage.setItem(TOKEN_KEY, data.token);
+        localStorage.setItem(USER_KEY, data.username);
+        showOnboarding(data.username, data.token);
+      } catch (err) {
+        showError(err.message ? '连接服务器失败：' + err.message : '网络错误，请检查网络后重试');
+      }
+    });
+
+    // ============== 忘记密码提交（邮箱验证码重置） ==============
+    forgotForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideError();
+      const email = fpEmail.value.trim();
+      const code = fpCode.value.trim();
+      const new_password = fpPassword.value;
+      if (!isValidEmail(email)) {
+        setFieldError('fpEmail', 'fpEmailErr', '请输入正确的邮箱地址');
+        return;
+      }
+      if (code.length !== 6) {
+        setFieldError('fpCode', 'fpCodeErr', '请输入 6 位验证码');
+        return;
+      }
+      if (new_password.length < 6) {
+        setFieldError('fpPassword', 'fpPwdErr', '新密码至少 6 位');
+        return;
+      }
+      if (new_password !== fpPassword2.value) {
+        setFieldError('fpPassword2', 'fpPwd2Err', '两次输入的密码不一致');
+        return;
+      }
+      try {
+        const res = await fetch('/api/auth/reset-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, code, new_password }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showError(data.detail || '密码重置失败，请稍后重试');
+          return;
+        }
+        showTip('密码已重置，请使用新密码登录');
+        fpCode.value = '';
+        fpPassword.value = '';
+        fpPassword2.value = '';
+        showView('login');
+      } catch (err) {
+        showError(err.message ? '连接服务器失败：' + err.message : '网络错误，请检查网络后重试');
+      }
+    });
+  </script>
+<script>LucideIcon.init(); if (window.AOS) { AOS.init({ duration: 700, easing: 'ease-out-cubic', once: true, offset: 80 }); }</script>
+</body>
+</html>
+

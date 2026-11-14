@@ -1,0 +1,399 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>快速合同审查 - 启途鉴约</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#0A192F',
+            secondary: '#007BFF',
+            riskHigh: '#E63946',
+            riskMid: '#F4A261',
+            riskLow: '#2A9D8F',
+          },
+          fontFamily: {
+            sans: ['Microsoft YaHei', 'PingFang SC', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css?v=11">
+  <script src="theme.js?v=3"></script>
+  <script src="main.js?v=4"></script>
+  <script src="icon.js?v=3"></script>
+</head>
+<body class="bg-gray-50 font-sans min-h-screen">
+  <div class="max-w-5xl mx-auto px-6 py-12 main-content">
+    <!-- 上传主区域：改为大面积极简虚线框 -->
+    <div class="text-center mb-8">
+      <h1 class="text-3xl font-bold mb-2" style="color:#0A192F;">快速合同审查</h1>
+      <p class="text-sm" style="color:#4A5568;">支持 PDF、Word、图片格式，上传后自动 OCR + 字段抽取 + 风险评分，一次性出报告</p>
+      <p class="text-xs mt-2" style="color:#94A3B8;">需要多步骤深度审查（工具调用审批 / 追问 / 全程可恢复）请前往 <a href="run-console.html" class="underline" style="color:#007BFF;">工作台 · Agent 深度审查</a></p>
+    </div>
+
+    <!-- 大面积虚线框拖拽上传区（占据主视觉） -->
+    <div id="uploadArea" class="border-2 border-dashed bg-white transition cursor-pointer relative overflow-hidden" style="border-color:#0A192F;border-radius:6px;padding:72px 24px;min-height:280px;">
+      <!-- 拖拽态高亮提示背景 -->
+      <div class="absolute inset-0 pointer-events-none opacity-0 transition-opacity" id="dragBg" style="background:linear-gradient(135deg, rgba(0,123,255,0.06), rgba(10,25,47,0.04));"></div>
+      <div class="relative z-10 flex flex-col items-center justify-center text-center">
+        <!-- 线性图标（极简描边） -->
+        <div class="w-14 h-14 flex items-center justify-center mb-5 border" style="border-color:#E2E8F0;border-radius:6px;background:#F4F6F8;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-upload-cloud" style="color:#0A192F;">
+            <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+            <path d="M12 12v9"></path>
+            <path d="m16 16-4-4-4 4"></path>
+          </svg>
+        </div>
+        <p class="text-lg font-medium mb-2" style="color:#0A192F;">拖拽文件至此，或点击选择</p>
+        <p class="text-sm mb-4" style="color:#94A3B8;">支持 PDF / Word / JPG / PNG 格式，单文件不超过 20MB</p>
+        <!-- 浏览按钮 -->
+        <button type="button" class="px-6 py-2.5 text-sm font-medium transition" style="background:#0A192F;color:#fff;border:1px solid #0A192F;border-radius:4px;">
+          浏览文件
+        </button>
+        <input type="file" id="fileInput" class="hidden" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+      </div>
+    </div>
+
+    <!-- 文件已选择状态（默认隐藏） -->
+    <div id="fileSelected" class="hidden mt-6 p-4 bg-white border" style="border-color:#E2E8F0;border-radius:6px;">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 flex items-center justify-center" style="background:#F4F6F8;border-radius:4px;color:#0A192F;">
+            <i data-lucide="file" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="font-medium" id="selectedFileName" style="color:#0A192F;">XX科技劳动合同.pdf</p>
+            <p class="text-sm" id="selectedFileSize" style="color:#94A3B8;">2.3 MB</p>
+            <p class="text-xs hidden" id="uploadSuccessText" style="color:#2A9D8F;"><i data-lucide="check-check" class="icon-sm"></i> 上传成功</p>
+            <p class="text-xs hidden" id="uploadErrorText" style="color:#E63946;">上传失败，请重试</p>
+          </div>
+        </div>
+        <button onclick="removeFile()" class="transition" style="color:#94A3B8;">
+          <i data-lucide="circle-check" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <!-- 上传进度条（默认隐藏） -->
+      <div id="uploadProgress" class="hidden mt-4">
+        <div class="flex justify-between text-sm mb-1" style="color:#4A5568;">
+          <span>上传中...</span>
+          <span id="progressText">0%</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:#EEF1F5;">
+          <div id="progressBar" class="h-full transition-all" style="width: 0%;background:linear-gradient(90deg,#0A192F,#007BFF);"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 合同信息填写：两列栅格布局，呼吸感更强 -->
+    <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white p-6 border" style="border-color:#E2E8F0;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,0.03);">
+        <h2 class="text-base font-semibold mb-4" style="color:#0A192F;">合同类型</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button class="contract-type-btn active px-3 py-2.5 text-sm font-medium transition" style="border:1.5px solid #0A192F;background:#F4F6F8;color:#0A192F;border-radius:4px;">
+            劳动合同
+          </button>
+          <button class="contract-type-btn px-3 py-2.5 text-sm font-medium transition" style="border:1.5px solid #E2E8F0;color:#4A5568;border-radius:4px;" onmouseover="this.style.borderColor='#007BFF';this.style.color='#007BFF'" onmouseout="this.style.borderColor='#E2E8F0';this.style.color='#4A5568'">
+            劳务合同
+          </button>
+          <button class="contract-type-btn px-3 py-2.5 text-sm font-medium transition" style="border:1.5px solid #E2E8F0;color:#4A5568;border-radius:4px;" onmouseover="this.style.borderColor='#007BFF';this.style.color='#007BFF'" onmouseout="this.style.borderColor='#E2E8F0';this.style.color='#4A5568'">
+            实习协议
+          </button>
+          <button class="contract-type-btn px-3 py-2.5 text-sm font-medium transition" style="border:1.5px solid #E2E8F0;color:#4A5568;border-radius:4px;" onmouseover="this.style.borderColor='#007BFF';this.style.color='#007BFF'" onmouseout="this.style.borderColor='#E2E8F0';this.style.color='#4A5568'">
+            其他
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 border" style="border-color:#E2E8F0;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,0.03);">
+        <h2 class="text-base font-semibold mb-4" style="color:#0A192F;">补充信息（选填）</h2>
+        <div class="space-y-3">
+          <input type="text" placeholder="岗位名称，例如：前端开发工程师" class="w-full px-3 py-2.5 text-sm transition" style="border:1px solid #E2E8F0;border-radius:4px;color:#0A192F;">
+          <div class="flex items-center space-x-2">
+            <input type="text" placeholder="最低月薪" class="flex-1 px-3 py-2.5 text-sm transition" style="border:1px solid #E2E8F0;border-radius:4px;color:#0A192F;">
+            <span style="color:#94A3B8;">—</span>
+            <input type="text" placeholder="最高月薪" class="flex-1 px-3 py-2.5 text-sm transition" style="border:1px solid #E2E8F0;border-radius:4px;color:#0A192F;">
+            <span class="text-xs" style="color:#94A3B8;">元/月</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 隐私提示 + 开始审查按钮 -->
+    <div class="flex flex-col items-center mt-8">
+      <p class="text-xs mb-4 text-center" style="color:#94A3B8;">
+        <i data-lucide="lock" class="icon-sm"></i> 您的合同将在安全环境下解析，仅用于本次审查——我们理解您希望保护个人信息的顾虑
+      </p>
+      <button onclick="startReview()" class="px-12 py-3.5 text-white font-medium transition-all" style="background:linear-gradient(90deg,#0A192F,#007BFF);border-radius:4px;box-shadow:0 4px 12px rgba(0,123,255,0.2);">
+        开始审查
+      </button>
+    </div>
+  </div>
+
+  <!-- 解析加载弹窗 -->
+  <div id="loadingModal" class="fixed inset-0 bg-black bg-opacity-60 z-50 hidden items-center justify-center">
+    <div class="bg-white p-8 w-full max-w-md mx-4 text-center" style="border-radius:6px;">
+      <div class="relative w-20 h-20 mx-auto mb-6">
+        <div class="absolute inset-0 rounded-full border-4" style="border-color:#EEF1F5;"></div>
+        <div class="absolute inset-0 rounded-full border-4 border-transparent animate-spin" style="border-top-color:#0A192F;border-right-color:#007BFF;"></div>
+        <div class="absolute inset-0 flex items-center justify-center">
+          <span class="text-lg font-bold" id="loadingPercent" style="background:linear-gradient(90deg,#0A192F,#007BFF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;">0%</span>
+        </div>
+      </div>
+      <h3 class="text-xl font-bold mb-2" style="color:#0A192F;">AI正在审查中</h3>
+      <p class="text-sm mb-6" id="loadingStep" style="color:#4A5568;">正在解析合同文本结构...</p>
+
+      <!-- 步骤列表 -->
+      <div class="text-left space-y-3 text-sm">
+        <div class="flex items-center space-x-3">
+          <div class="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(42,157,143,0.1);">
+            <i data-lucide="check" class="w-3 h-3" style="color:#2A9D8F;"></i>
+          </div>
+          <span style="color:#4A5568;">解析合同文本结构</span>
+        </div>
+        <div class="flex items-center space-x-3">
+          <div class="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(42,157,143,0.1);">
+            <i data-lucide="check" class="w-3 h-3" style="color:#2A9D8F;"></i>
+          </div>
+          <span style="color:#4A5568;">对照劳动法条款库</span>
+        </div>
+        <div class="flex items-center space-x-3">
+          <div class="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(0,123,255,0.1);">
+            <div class="w-2 h-2 rounded-full animate-pulse" style="background:#0A192F;"></div>
+          </div>
+          <span class="font-medium" style="color:#0A192F;">识别风险条款并分级</span>
+        </div>
+        <div class="flex items-center space-x-3">
+          <div class="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0" style="background:#F4F6F8;">
+            <span class="text-xs" style="color:#94A3B8;">4</span>
+          </div>
+          <span style="color:#94A3B8;">生成协商沟通建议</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const FILE_ID_KEY = 'qitujianyue_file_id';
+    let currentFileId = null;
+    let isUploading = false;
+    let isUploaded = false;
+
+    // 上传区域交互
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const fileSelected = document.getElementById('fileSelected');
+
+    uploadArea.addEventListener('click', () => fileInput.click());
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      document.getElementById('dragBg').style.opacity = '1';
+      uploadArea.style.borderColor = '#007BFF';
+    });
+    uploadArea.addEventListener('dragleave', () => {
+      document.getElementById('dragBg').style.opacity = '0';
+      uploadArea.style.borderColor = '#0A192F';
+    });
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      document.getElementById('dragBg').style.opacity = '0';
+      uploadArea.style.borderColor = '#0A192F';
+      if (e.dataTransfer.files.length > 0) {
+        fileInput.files = e.dataTransfer.files;
+        handleFileSelect();
+      }
+    });
+
+    fileInput.addEventListener('change', handleFileSelect);
+
+    function handleFileSelect() {
+      if (fileInput.files.length > 0) {
+        showFileSelected();
+        uploadFile(fileInput.files[0]);
+      }
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function showFileSelected() {
+      const file = fileInput.files[0];
+      if (!file) return;
+      document.getElementById('selectedFileName').textContent = file.name;
+      document.getElementById('selectedFileSize').textContent = formatSize(file.size);
+      uploadArea.classList.add('hidden');
+      fileSelected.classList.remove('hidden');
+      document.getElementById('uploadSuccessText').classList.add('hidden');
+      document.getElementById('uploadErrorText').classList.add('hidden');
+    }
+
+    function removeFile() {
+      fileInput.value = '';
+      currentFileId = null;
+      isUploading = false;
+      isUploaded = false;
+      uploadArea.classList.remove('hidden');
+      fileSelected.classList.add('hidden');
+      document.getElementById('uploadProgress').classList.add('hidden');
+    }
+
+    // 真实上传文件到后端，显示进度
+    function uploadFile(file) {
+      isUploading = true;
+      isUploaded = false;
+      currentFileId = null;
+      document.getElementById('uploadProgress').classList.remove('hidden');
+      document.getElementById('uploadSuccessText').classList.add('hidden');
+      document.getElementById('uploadErrorText').classList.add('hidden');
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/upload', true);
+      // 已登录用户带 token，后端会把 file_id 关联到该用户
+      const token = localStorage.getItem('qitujianyue_token');
+      if (token) {
+        xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+      }
+
+      xhr.upload.onprogress = function(e) {
+        if (e.lengthComputable) {
+          const percent = Math.round((e.loaded / e.total) * 100);
+          document.getElementById('progressBar').style.width = percent + '%';
+          document.getElementById('progressText').textContent = percent + '%';
+        }
+      };
+
+      xhr.onload = function() {
+        isUploading = false;
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            const res = JSON.parse(xhr.responseText);
+            currentFileId = res.file_id;
+            isUploaded = true;
+            localStorage.setItem(FILE_ID_KEY, currentFileId);
+            document.getElementById('uploadSuccessText').classList.remove('hidden');
+          } catch (e) {
+            showUploadError();
+          }
+        } else {
+          showUploadError();
+        }
+      };
+
+      xhr.onerror = function() {
+        isUploading = false;
+        showUploadError();
+      };
+
+      xhr.send(formData);
+    }
+
+    function showUploadError() {
+      document.getElementById('uploadErrorText').classList.remove('hidden');
+      document.getElementById('progressBar').style.width = '0%';
+      document.getElementById('progressText').textContent = '0%';
+    }
+
+    // 合同类型切换
+    document.querySelectorAll('.contract-type-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.contract-type-btn').forEach(b => {
+          b.classList.remove('active', 'border-primary', 'bg-blue-50', 'text-primary');
+          b.classList.add('border-gray-200', 'text-gray-600');
+        });
+        this.classList.remove('border-gray-200', 'text-gray-600');
+        this.classList.add('active', 'border-primary', 'bg-blue-50', 'text-primary');
+      });
+    });
+
+    // 开始审查 - 调用分析接口
+    async function startReview() {
+      if (isUploading) {
+        alert('文件正在上传中，请稍候...');
+        return;
+      }
+      if (!isUploaded || !currentFileId) {
+        alert('请先选择并上传合同文件');
+        return;
+      }
+
+      const modal = document.getElementById('loadingModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const steps = [
+        { percent: 25, text: '正在解析合同文本结构...' },
+        { percent: 50, text: '正在对照劳动法条款库...' },
+        { percent: 75, text: '正在识别风险条款并分级...' },
+        { percent: 100, text: '正在生成协商沟通建议...' },
+      ];
+
+      const loadingPercent = document.getElementById('loadingPercent');
+      const loadingStep = document.getElementById('loadingStep');
+
+      // 先推进到 25% 表示开始
+      loadingPercent.textContent = '25%';
+      loadingStep.textContent = steps[0].text;
+
+      try {
+        const res = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ file_id: currentFileId, force: false }),
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || '分析失败');
+        }
+
+        const data = await res.json();
+        // 推进到 100%
+        let stepIndex = 0;
+        const interval = setInterval(() => {
+          stepIndex++;
+          if (stepIndex >= steps.length) {
+            clearInterval(interval);
+            setTimeout(() => {
+              window.location.href = 'result.html';
+            }, 300);
+            return;
+          }
+          loadingPercent.textContent = steps[stepIndex].percent + '%';
+          loadingStep.textContent = steps[stepIndex].text;
+        }, 400);
+      } catch (err) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        alert('分析失败：' + err.message);
+      }
+    }
+  </script>
+  <script src="nav.js"></script>
+  <script>
+    window.__SIDEBAR_CONFIG__ = {
+      title: '功能中心',
+      subtitle: '合同审查全流程',
+      historyList: true,
+      items: [
+        { label: '快速合同审查', href: 'upload.html', icon: 'upload', active: true },
+        { label: '风险详情', href: 'result.html', icon: 'shield' },
+        { label: '导出报告', href: 'report.html', icon: 'doc' },
+        { label: '多合同对比', href: 'compare.html', icon: 'compare' },
+      ]
+    };
+  </script>
+  <script src="sidebar.js?v=9"></script>
+  <script>LucideIcon.init();</script>
+</body>
+</html>

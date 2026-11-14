@@ -1,0 +1,385 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>多份合同对比 - 启途鉴约</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#0A192F',
+            secondary: '#007BFF',
+            riskHigh: '#E63946',
+            riskMid: '#F4A261',
+            riskLow: '#2A9D8F',
+          },
+          fontFamily: { sans: ['Microsoft YaHei', 'PingFang SC', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css?v=11">
+  <script src="theme.js?v=3"></script>
+  <script src="main.js?v=4"></script>
+  <script src="icon.js?v=3"></script>
+</head>
+<body class="bg-gray-50 font-sans min-h-screen">
+  <div class="max-w-6xl mx-auto px-6 py-8 main-content">
+    <!-- 标题 -->
+    <div class="mb-8">
+      <h1 class="text-2xl font-bold text-gray-800">多份合同横向对比</h1>
+      <p class="text-gray-500 mt-1">从已审查的合同中选择 2 份及以上，AI 帮你横向对比关键条款与风险，辅助决策</p>
+    </div>
+
+    <!-- 未登录提示 -->
+    <div id="loginTip" class="hidden bg-yellow-50 border border-yellow-200 rounded-xl p-5 mb-6">
+      <p class="text-yellow-800 text-sm">需要登录后才能从历史记录中选择合同进行对比。</p>
+      <a href="login.html" class="inline-block mt-3 px-4 py-2 bg-primary text-white text-sm rounded-lg hover:shadow-md transition">去登录</a>
+    </div>
+
+    <!-- 合同选择区 -->
+    <div id="selectSection" class="bg-white rounded-2xl shadow-sm p-6 mb-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-semibold text-gray-800">选择要对比的合同</h2>
+        <span class="text-sm text-gray-400">已选 <span id="selectedCount" class="text-primary font-medium">0</span> / 2 份起</span>
+      </div>
+
+      <div id="contractList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="col-span-full text-center text-sm text-gray-400 py-8">加载中...</div>
+      </div>
+
+      <div class="mt-6 flex items-center justify-between">
+        <p class="text-xs text-gray-400"><i data-lucide="lightbulb" class="icon-sm"></i> 仅显示已完成审查的合同，未审查的合同请先到「上传合同审查」处理</p>
+        <button id="compareBtn" onclick="startCompare()" disabled
+          class="px-8 py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-xl font-medium shadow-lg hover:shadow-xl hover:scale-105 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100">
+          开始对比
+        </button>
+      </div>
+    </div>
+
+    <!-- 对比结果区 -->
+    <div id="resultSection" class="hidden space-y-6">
+
+      <!-- 整体结论 -->
+      <div class="bg-gradient-to-br from-primary to-secondary rounded-2xl p-6 text-white relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white opacity-10"></div>
+        <div class="relative">
+          <h2 class="text-lg font-semibold mb-3 flex items-center">
+            <i data-lucide="circle-check" class="w-5 h-5 mr-2"></i>
+            整体对比结论
+          </h2>
+          <p id="overallSummary" class="text-sm leading-relaxed opacity-95"></p>
+        </div>
+      </div>
+
+      <!-- 推荐排序 -->
+      <div class="bg-white rounded-2xl shadow-sm p-6">
+        <h2 class="text-lg font-semibold text-gray-800 mb-4">综合推荐排序</h2>
+        <div id="rankingList" class="space-y-3"></div>
+      </div>
+
+      <!-- 合同摘要卡片 -->
+      <div class="bg-white rounded-2xl shadow-sm p-6">
+        <h2 class="text-lg font-semibold text-gray-800 mb-4">各合同风险概况</h2>
+        <div id="summaryCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- 维度对比表格 -->
+      <div class="bg-white rounded-2xl shadow-sm p-6">
+        <h2 class="text-lg font-semibold text-gray-800 mb-4">关键条款横向对比</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr id="compareTableHead" class="bg-gray-50 text-gray-600">
+                <th class="px-4 py-3 text-left font-medium sticky left-0 bg-gray-50">对比维度</th>
+              </tr>
+            </thead>
+            <tbody id="compareTableBody" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <button onclick="resetCompare()" class="px-6 py-2.5 text-primary border border-primary rounded-lg hover:bg-blue-50 transition text-sm">
+          重新选择合同对比
+        </button>
+      </div>
+    </div>
+
+    <!-- 加载中 -->
+    <div id="loadingModal" class="fixed inset-0 bg-black bg-opacity-60 z-50 hidden items-center justify-center">
+      <div class="bg-white rounded-2xl p-8 w-full max-w-sm mx-4 text-center">
+        <div class="relative w-16 h-16 mx-auto mb-5">
+          <div class="absolute inset-0 rounded-full border-4 border-gray-100"></div>
+          <div class="absolute inset-0 rounded-full border-4 border-transparent border-t-primary border-r-secondary animate-spin"></div>
+        </div>
+        <h3 class="text-lg font-bold text-gray-800 mb-1">AI 正在对比分析</h3>
+        <p class="text-sm text-gray-500">正在横向比对各合同条款与风险...</p>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bg-gray-800 text-gray-400 py-6 mt-12">
+    <div class="max-w-6xl mx-auto px-6 text-center text-sm">
+      <p>启途鉴约 © 2025 · AI辅助合同风险审查与谈判决策平台</p>
+    </div>
+  </footer>
+
+  <script>
+    const TOKEN_KEY = 'qitujianyue_token';
+    let selectedIds = new Set();
+
+    function authHeader() {
+      const token = localStorage.getItem(TOKEN_KEY);
+      return token ? { 'Authorization': 'Bearer ' + token } : {};
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str || '';
+      return div.innerHTML;
+    }
+
+    const RISK_STYLE = {
+      '高': { label: '高风险', text: 'text-riskHigh', bg: 'bg-red-50', dot: 'bg-riskHigh' },
+      '中': { label: '中风险', text: 'text-riskMid', bg: 'bg-yellow-50', dot: 'bg-riskMid' },
+      '低': { label: '低风险', text: 'text-riskLow', bg: 'bg-green-50', dot: 'bg-riskLow' },
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadContracts();
+    });
+
+    async function loadContracts() {
+      const token = localStorage.getItem(TOKEN_KEY);
+      const listEl = document.getElementById('contractList');
+
+      if (!token) {
+        document.getElementById('loginTip').classList.remove('hidden');
+        listEl.innerHTML = `<div class="col-span-full text-center text-sm text-gray-400 py-8">登录后可选择历史合同进行对比</div>`;
+        return;
+      }
+
+      try {
+        const r = await fetch('/api/user/history', { headers: authHeader() });
+        if (!r.ok) throw new Error();
+        const data = await r.json();
+        const items = (data.items || []).filter(it => it.overall_risk); // 仅已分析的
+
+        if (items.length === 0) {
+          listEl.innerHTML = `
+            <div class="col-span-full text-center text-sm text-gray-400 py-8">
+              还没有已审查的合同，<a href="upload.html" class="text-primary underline">先去审查一份</a>
+            </div>`;
+          return;
+        }
+
+        listEl.innerHTML = items.map(renderContractCard).join('');
+        bindCardEvents();
+        LucideIcon.refresh();
+      } catch (e) {
+        listEl.innerHTML = `<div class="col-span-full text-center text-sm text-gray-400 py-8">加载失败，请刷新重试</div>`;
+      }
+    }
+
+    function renderContractCard(item) {
+      const level = item.overall_risk;
+      const s = RISK_STYLE[level] || { label: '未分析', text: 'text-gray-500', bg: 'bg-gray-100', dot: 'bg-gray-400' };
+      const date = (item.created_at || '').slice(0, 10);
+      return `
+        <div data-file-id="${item.file_id}" data-filename="${escapeHtml(item.filename)}"
+          class="contract-card border-2 border-gray-200 rounded-xl p-4 cursor-pointer hover:border-primary hover:shadow-md transition">
+          <div class="flex items-start justify-between">
+            <div class="flex items-start space-x-3 min-w-0 flex-1">
+              <div class="w-10 h-10 rounded-lg ${s.bg} flex items-center justify-center ${s.text} flex-shrink-0">
+                <i data-lucide="file-text" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0">
+                <h4 class="font-medium text-gray-800 truncate">${escapeHtml(item.filename)}</h4>
+                <p class="text-xs text-gray-500 mt-0.5">${date} · ${escapeHtml(item.contract_type || '—')}</p>
+                <div class="flex items-center space-x-2 mt-2">
+                  <span class="px-2 py-0.5 ${s.bg} ${s.text} text-xs rounded-full">${s.label}</span>
+                  <span class="text-xs text-gray-400">评分 ${item.risk_score ?? '-'}</span>
+                  <span class="text-xs text-gray-400">高风险 ${item.high_risk_count || 0} 项</span>
+                </div>
+              </div>
+            </div>
+            <div class="check-box w-5 h-5 rounded border-2 border-gray-300 flex-shrink-0 ml-2 flex items-center justify-center">
+              <i data-lucide="check" class="w-3 h-3 text-white hidden check-icon"></i>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindCardEvents() {
+      document.querySelectorAll('.contract-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const fid = card.dataset.fileId;
+          if (selectedIds.has(fid)) {
+            selectedIds.delete(fid);
+            card.classList.remove('border-primary', 'bg-blue-50');
+            card.querySelector('.check-box').classList.remove('bg-primary', 'border-primary');
+            card.querySelector('.check-icon').classList.add('hidden');
+          } else {
+            selectedIds.add(fid);
+            card.classList.add('border-primary', 'bg-blue-50');
+            card.querySelector('.check-box').classList.add('bg-primary', 'border-primary');
+            card.querySelector('.check-icon').classList.remove('hidden');
+          }
+          updateSelectedCount();
+        });
+      });
+    }
+
+    function updateSelectedCount() {
+      const n = selectedIds.size;
+      document.getElementById('selectedCount').textContent = n;
+      const btn = document.getElementById('compareBtn');
+      btn.disabled = n < 2;
+    }
+
+    async function startCompare() {
+      if (selectedIds.size < 2) {
+        alert('请至少选择 2 份合同');
+        return;
+      }
+      const modal = document.getElementById('loadingModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      try {
+        const res = await fetch('/api/compare', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ file_ids: Array.from(selectedIds) }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || '对比失败');
+        }
+        const data = await res.json();
+        renderResult(data);
+      } catch (e) {
+        alert('对比失败：' + e.message);
+      } finally {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function renderResult(data) {
+      document.getElementById('selectSection').classList.add('hidden');
+      document.getElementById('resultSection').classList.remove('hidden');
+
+      // 整体结论
+      document.getElementById('overallSummary').textContent = data.overall_summary || '暂无结论';
+
+      // 推荐排序
+      const rankingEl = document.getElementById('rankingList');
+      const rankBadge = ['<i data-lucide="medal" class="icon-md text-yellow-500"></i>', '<i data-lucide="award" class="icon-md text-gray-400"></i>', '<i data-lucide="award" class="icon-md text-orange-400"></i>'];
+      rankingEl.innerHTML = (data.ranking || []).map(r => {
+        const medal = rankBadge[r.rank - 1] || `#${r.rank}`;
+        const scoreColor = r.recommend_score >= 70 ? 'text-riskLow' : r.recommend_score >= 40 ? 'text-riskMid' : 'text-riskHigh';
+        return `
+          <div class="flex items-start space-x-4 p-4 bg-gray-50 rounded-xl">
+            <div class="text-2xl flex-shrink-0">${medal}</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between mb-1">
+                <h4 class="font-medium text-gray-800 truncate">${escapeHtml(r.filename)}</h4>
+                <span class="text-sm font-bold ${scoreColor} ml-2">推荐指数 ${r.recommend_score}</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${(r.reasons || []).map(rs => `<span class="text-xs px-2 py-1 bg-white text-gray-600 rounded border border-gray-200">${escapeHtml(rs)}</span>`).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 摘要卡片
+      const cardsEl = document.getElementById('summaryCards');
+      cardsEl.innerHTML = (data.contracts || []).map(c => {
+        const s = RISK_STYLE[c.overall_risk] || { label: '未评估', text: 'text-gray-500', bg: 'bg-gray-100', dot: 'bg-gray-400' };
+        return `
+          <div class="border border-gray-200 rounded-xl p-5">
+            <h4 class="font-medium text-gray-800 truncate mb-3" title="${escapeHtml(c.filename)}">${escapeHtml(c.filename)}</h4>
+            <div class="flex items-center space-x-3 mb-3">
+              <div class="text-3xl font-bold ${s.text}">${c.risk_score ?? '-'}</div>
+              <div>
+                <span class="px-2 py-0.5 ${s.bg} ${s.text} text-xs rounded-full">${s.label}</span>
+                <p class="text-xs text-gray-400 mt-1">风险评分</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-red-50 rounded-lg py-2">
+                <div class="text-riskHigh font-bold">${c.high_risk_count}</div>
+                <div class="text-xs text-gray-500">高风险</div>
+              </div>
+              <div class="bg-yellow-50 rounded-lg py-2">
+                <div class="text-riskMid font-bold">${c.mid_risk_count}</div>
+                <div class="text-xs text-gray-500">中风险</div>
+              </div>
+              <div class="bg-green-50 rounded-lg py-2">
+                <div class="text-riskLow font-bold">${c.low_risk_count}</div>
+                <div class="text-xs text-gray-500">低风险</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 维度对比表格
+      const contracts = data.contracts || [];
+      const thead = document.getElementById('compareTableHead');
+      thead.innerHTML = `<th class="px-4 py-3 text-left font-medium sticky left-0 bg-gray-50 z-10">对比维度</th>` +
+        contracts.map(c => `<th class="px-4 py-3 text-left font-medium min-w-[140px]">${escapeHtml(c.filename)}</th>`).join('');
+
+      const tbody = document.getElementById('compareTableBody');
+      const dims = data.dimensions || [];
+      tbody.innerHTML = dims.map(d => {
+        const values = d.values || [];
+        return `
+          <tr class="hover:bg-gray-50">
+            <td class="px-4 py-3 text-gray-500 font-medium sticky left-0 bg-white">${escapeHtml(d.dimension)}</td>
+            ${values.map(v => `<td class="px-4 py-3 text-gray-800">${escapeHtml(v)}</td>`).join('')}
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function resetCompare() {
+      selectedIds.clear();
+      document.querySelectorAll('.contract-card').forEach(card => {
+        card.classList.remove('border-primary', 'bg-blue-50');
+        card.querySelector('.check-box').classList.remove('bg-primary', 'border-primary');
+        card.querySelector('.check-icon').classList.add('hidden');
+      });
+      updateSelectedCount();
+      document.getElementById('selectSection').classList.remove('hidden');
+      document.getElementById('resultSection').classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  </script>
+
+  <script src="nav.js"></script>
+  <script>
+window.__SIDEBAR_CONFIG__ = {
+  title: '功能中心',
+  subtitle: '合同审查全流程',
+  historyList: true,
+  items: [
+    { label: '快速合同审查', href: 'upload.html', icon: 'upload' },
+    { label: '风险详情', href: 'result.html', icon: 'shield' },
+    { label: '导出报告', href: 'report.html', icon: 'doc' },
+    { label: '多合同对比', href: 'compare.html', icon: 'compare', active: true },
+  ]
+};
+  </script>
+  <script src="sidebar.js?v=9"></script>
+  <script>LucideIcon.init();</script>
+</body>
+</html>

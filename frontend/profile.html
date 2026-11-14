@@ -1,0 +1,765 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>个人中心 - 启途鉴约</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#0A192F',
+            secondary: '#007BFF',
+            riskHigh: '#E63946',
+            riskMid: '#F4A261',
+            riskLow: '#2A9D8F',
+          },
+          fontFamily: { sans: ['Microsoft YaHei', 'PingFang SC', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css?v=11">
+  <script src="theme.js?v=3"></script>
+  <script src="main.js?v=4"></script>
+  <script src="icon.js?v=3"></script>
+  <script src="region-data.js?v=1"></script>
+  <style>
+    .menu-item { transition: all .2s ease; }
+    .menu-item.active {
+      background: linear-gradient(135deg, rgba(67,97,238,0.1), rgba(124,58,237,0.1));
+      color: var(--primary);
+      border-right: 3px solid var(--primary);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; animation: fade-in .4s ease both; }
+    .toggle-switch {
+      position: relative; width: 44px; height: 24px;
+      background: #d1d5db; border-radius: 999px; cursor: pointer;
+      transition: background .2s ease;
+    }
+    .toggle-switch.on { background: var(--primary); }
+    .toggle-switch::after {
+      content: ''; position: absolute; top: 2px; left: 2px;
+      width: 20px; height: 20px; background: #fff; border-radius: 50%;
+      transition: transform .2s ease;
+    }
+    .toggle-switch.on::after { transform: translateX(20px); }
+    .select-field {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239ca3af'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right .75rem center; background-size: 1.1em;
+      padding-right: 2.5rem;
+    }
+    .field-input:focus { border-color: #4361ee; box-shadow: 0 0 0 3px rgba(67,97,238,0.12); outline: none; }
+  </style>
+</head>
+<body class="font-sans min-h-screen">
+  <!-- 顶部导航 -->
+  <!-- 顶部导航（nav.js 自动注入） -->
+
+  <div class="max-w-6xl mx-auto px-6 py-8 main-content">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">个人中心</h1>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+      <!-- 左侧菜单 -->
+      <div class="lg:col-span-1">
+        <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-gray-100 text-center">
+            <div class="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white text-2xl font-bold mb-2" id="avatarText">启</div>
+            <p class="font-medium text-gray-800" id="userNameText">用户</p>
+            <p class="text-xs text-gray-400 mt-0.5">已登录</p>
+          </div>
+          <nav class="py-2" id="sideMenu">
+            <a class="menu-item active flex items-center space-x-3 px-5 py-3 text-sm text-gray-600 cursor-pointer" data-panel="profile">
+              <i data-lucide="user" class="w-5 h-5"></i>
+              <span>个人资料</span>
+            </a>
+            <a class="menu-item flex items-center space-x-3 px-5 py-3 text-sm text-gray-600 cursor-pointer" data-panel="reports">
+              <i data-lucide="file-text" class="w-5 h-5"></i>
+              <span>我的报告</span>
+            </a>
+            <a class="menu-item flex items-center space-x-3 px-5 py-3 text-sm text-gray-600 cursor-pointer" data-panel="prefs">
+              <i data-lucide="settings" class="w-5 h-5"></i>
+              <span>偏好设置</span>
+            </a>
+            <a class="menu-item flex items-center space-x-3 px-5 py-3 text-sm text-gray-600 cursor-pointer" data-panel="notify">
+              <i data-lucide="bell" class="w-5 h-5"></i>
+              <span>消息通知</span>
+            </a>
+            <a class="menu-item flex items-center space-x-3 px-5 py-3 text-sm text-gray-600 cursor-pointer" data-panel="security">
+              <i data-lucide="lock" class="w-5 h-5"></i>
+              <span>账号安全</span>
+            </a>
+            <a class="menu-item flex items-center space-x-3 px-5 py-3 text-sm text-gray-600 cursor-pointer" data-panel="help">
+              <i data-lucide="help-circle" class="w-5 h-5"></i>
+              <span>帮助反馈</span>
+            </a>
+          </nav>
+        </div>
+      </div>
+
+      <!-- 右侧内容 -->
+      <div class="lg:col-span-3">
+
+        <!-- ===== 个人资料 ===== -->
+        <div id="panel-profile" class="panel active bg-white rounded-2xl shadow-sm p-8">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-xl font-bold text-gray-800">个人资料</h2>
+            <button id="toggleEditBtn" onclick="toggleEditMode()" class="px-4 py-2 text-sm text-primary border border-primary/30 rounded-lg hover:bg-primary/5 transition flex items-center space-x-1.5">
+              <i data-lucide="pencil" class="w-4 h-4"></i><span>编辑</span>
+            </button>
+          </div>
+          <p class="text-sm text-gray-500 mb-6">已填资料展示，点击"编辑"可修改</p>
+
+          <!-- 只读展示模式（默认） -->
+          <div id="viewMode" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-2 space-y-4">
+              <div class="flex items-center space-x-3 p-4 bg-gray-50 rounded-xl">
+                <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="graduation-cap" class="w-5 h-5 text-primary"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs text-gray-400">职业阶段</p>
+                  <p id="viewCareerStage" class="text-sm font-medium text-gray-800">未填写</p>
+                </div>
+              </div>
+              <div class="flex items-center space-x-3 p-4 bg-gray-50 rounded-xl">
+                <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="briefcase" class="w-5 h-5 text-primary"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs text-gray-400">所在行业</p>
+                  <p id="viewIndustry" class="text-sm font-medium text-gray-800">未填写</p>
+                </div>
+              </div>
+              <div class="flex items-center space-x-3 p-4 bg-gray-50 rounded-xl">
+                <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="file-text" class="w-5 h-5 text-primary"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs text-gray-400">常签合同类型</p>
+                  <p id="viewContractTypes" class="text-sm font-medium text-gray-800">未填写</p>
+                </div>
+              </div>
+              <div class="flex items-center space-x-3 p-4 bg-gray-50 rounded-xl">
+                <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="shield-check" class="w-5 h-5 text-primary"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs text-gray-400">法务支持</p>
+                  <p id="viewLegalSupport" class="text-sm font-medium text-gray-800">未填写</p>
+                </div>
+              </div>
+              <div class="flex items-center space-x-3 p-4 bg-gray-50 rounded-xl">
+                <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="map-pin" class="w-5 h-5 text-primary"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs text-gray-400">所在地区</p>
+                  <p id="viewRegion" class="text-sm font-medium text-gray-800">未填写</p>
+                </div>
+              </div>
+              <div class="p-4 bg-gray-50 rounded-xl">
+                <div class="flex items-center space-x-3 mb-2">
+                  <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="message-square" class="w-5 h-5 text-primary"></i>
+                  </div>
+                  <p class="text-xs text-gray-400">过往合同经历</p>
+                </div>
+                <p id="viewExperience" class="text-sm text-gray-700 leading-relaxed pl-13">未填写</p>
+              </div>
+            </div>
+
+            <!-- 完善度环形进度 -->
+            <div class="lg:col-span-1">
+              <div class="bg-gray-50 rounded-2xl p-6 sticky top-24">
+                <h3 class="text-sm font-semibold text-gray-700 mb-4">资料完善度</h3>
+                <div class="flex flex-col items-center">
+                  <div class="relative w-40 h-40">
+                    <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                      <circle cx="60" cy="60" r="52" fill="none" stroke="#eef2ff" stroke-width="10"></circle>
+                      <circle id="profileRing" cx="60" cy="60" r="52" fill="none" stroke="url(#grad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" class="ring-load" style="transition: stroke-dashoffset .6s ease;"></circle>
+                      <defs><linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4361ee"></stop><stop offset="100%" stop-color="#7c3aed"></stop></linearGradient></defs>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                      <span id="progressText" class="text-3xl font-bold text-gray-800 num">0%</span>
+                      <span class="text-xs text-gray-400 mt-1">完善中</span>
+                    </div>
+                  </div>
+                  <p id="progressTip" class="text-xs text-gray-400 mt-4 text-center">完善资料以获得更精准的建议</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 编辑模式（隐藏，点击"编辑"显示） -->
+          <div id="editMode" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-2 space-y-6">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-3">职业阶段</label>
+                <div id="careerStage" class="grid grid-cols-2 md:grid-cols-3 gap-3"></div>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-3">所在行业</label>
+                <div id="industry" class="grid grid-cols-2 md:grid-cols-3 gap-3"></div>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-3">常签合同类型（可多选）</label>
+                <div id="contractTypes" class="grid grid-cols-2 md:grid-cols-3 gap-3"></div>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-3">是否有法务支持</label>
+                <div id="legalSupport" class="grid grid-cols-3 gap-3"></div>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-3">所在地区</label>
+                <div class="grid grid-cols-3 gap-3">
+                  <select id="province" class="select-field field-input w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white"><option value="">省份</option></select>
+                  <select id="city" class="select-field field-input w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white" disabled><option value="">城市</option></select>
+                  <select id="district" class="select-field field-input w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white" disabled><option value="">区/县</option></select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">过往合同经历</label>
+                <textarea id="experience" rows="3" placeholder="描述你过往签过的合同类型、遇到的问题或关注的权益点..." class="field-input w-full px-4 py-3 border border-gray-300 rounded-lg text-sm resize-none"></textarea>
+              </div>
+              <div class="flex space-x-3">
+                <button onclick="saveProfile()" class="px-6 py-2.5 bg-gradient-to-r from-primary to-secondary text-white rounded-lg font-medium hover:shadow-lg transition text-sm">保存资料</button>
+                <button onclick="cancelEdit()" class="px-6 py-2.5 text-gray-500 border border-gray-300 rounded-lg hover:bg-gray-50 transition text-sm">取消</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 我的报告 ===== -->
+        <div id="panel-reports" class="panel bg-white rounded-2xl shadow-sm p-8">
+          <h2 class="text-xl font-bold text-gray-800 mb-1">我的报告</h2>
+          <p class="text-sm text-gray-500 mb-6">查看历史合同审查报告</p>
+          <div id="reportsList" class="space-y-3">
+            <div class="text-center text-sm text-gray-400 py-12">加载中...</div>
+          </div>
+        </div>
+
+        <!-- ===== 偏好设置 ===== -->
+        <div id="panel-prefs" class="panel bg-white rounded-2xl shadow-sm p-8">
+          <h2 class="text-xl font-bold text-gray-800 mb-1">偏好设置</h2>
+          <p class="text-sm text-gray-500 mb-6">个性化你的使用体验</p>
+          <div class="space-y-6 max-w-xl">
+            <div class="flex items-center justify-between py-4 border-b border-gray-100">
+              <div>
+                <p class="text-sm font-medium text-gray-800">风险提醒等级</p>
+                <p class="text-xs text-gray-400 mt-0.5">控制风险提示的敏感度</p>
+              </div>
+              <select id="prefRiskLevel" class="select-field field-input px-4 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+                <option value="all">全部风险</option>
+                <option value="high">仅高风险</option>
+                <option value="high-mid">高风险与中风险</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between py-4 border-b border-gray-100">
+              <div>
+                <p class="text-sm font-medium text-gray-800">默认合同类型</p>
+                <p class="text-xs text-gray-400 mt-0.5">上传时默认选中的合同类型</p>
+              </div>
+              <select id="prefContractType" class="select-field field-input px-4 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+                <option value="auto">自动识别</option>
+                <option value="劳动合同">劳动合同</option>
+                <option value="劳务协议">劳务协议</option>
+                <option value="实习协议">实习协议</option>
+                <option value="合作协议">合作协议</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between py-4 border-b border-gray-100">
+              <div>
+                <p class="text-sm font-medium text-gray-800">主题</p>
+                <p class="text-xs text-gray-400 mt-0.5">浅色 / 深色模式</p>
+              </div>
+              <div class="flex items-center space-x-3">
+                <button onclick="setTheme('light')" class="px-3 py-1.5 text-xs rounded-lg border border-gray-300 hover:border-primary hover:text-primary transition" id="themeLightBtn">浅色</button>
+                <button onclick="setTheme('dark')" class="px-3 py-1.5 text-xs rounded-lg border border-gray-300 hover:border-primary hover:text-primary transition" id="themeDarkBtn">深色</button>
+              </div>
+            </div>
+            <button onclick="savePrefs()" class="px-6 py-2.5 bg-gradient-to-r from-primary to-secondary text-white rounded-lg font-medium hover:shadow-lg transition text-sm">保存设置</button>
+          </div>
+        </div>
+
+        <!-- ===== 消息通知 ===== -->
+        <div id="panel-notify" class="panel bg-white rounded-2xl shadow-sm p-8">
+          <h2 class="text-xl font-bold text-gray-800 mb-1">消息通知</h2>
+          <p class="text-sm text-gray-500 mb-6">管理你想接收的通知类型</p>
+          <div class="space-y-4 max-w-xl">
+            <div class="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
+              <div>
+                <p class="text-sm font-medium text-gray-800">分析完成提醒</p>
+                <p class="text-xs text-gray-400 mt-0.5">合同审查完成时通知你</p>
+              </div>
+              <div class="toggle-switch on" data-key="notifyAnalyze" onclick="toggleNotify(this)"></div>
+            </div>
+            <div class="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
+              <div>
+                <p class="text-sm font-medium text-gray-800">系统公告</p>
+                <p class="text-xs text-gray-400 mt-0.5">平台更新与维护通知</p>
+              </div>
+              <div class="toggle-switch on" data-key="notifySystem" onclick="toggleNotify(this)"></div>
+            </div>
+            <div class="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
+              <div>
+                <p class="text-sm font-medium text-gray-800">法律更新提醒</p>
+                <p class="text-xs text-gray-400 mt-0.5">相关法律法规更新时提醒</p>
+              </div>
+              <div class="toggle-switch" data-key="notifyLaw" onclick="toggleNotify(this)"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 账号安全 ===== -->
+        <div id="panel-security" class="panel bg-white rounded-2xl shadow-sm p-8">
+          <h2 class="text-xl font-bold text-gray-800 mb-1">账号安全</h2>
+          <p class="text-sm text-gray-500 mb-6">保护你的账号安全</p>
+          <div class="space-y-4 max-w-xl">
+            <div class="flex items-center justify-between p-4 border border-gray-200 rounded-xl">
+              <div>
+                <p class="text-sm font-medium text-gray-800">手机号</p>
+                <p class="text-xs text-gray-400 mt-0.5" id="phoneDisplay">未绑定</p>
+              </div>
+              <button class="text-sm text-primary hover:underline" onclick="alert('演示环境暂不支持修改手机号')">修改</button>
+            </div>
+            <div class="flex items-center justify-between p-4 border border-gray-200 rounded-xl">
+              <div>
+                <p class="text-sm font-medium text-gray-800">登录密码</p>
+                <p class="text-xs text-gray-400 mt-0.5">建议定期更换密码</p>
+              </div>
+              <button class="text-sm text-primary hover:underline" onclick="changePassword()">修改</button>
+            </div>
+            <div class="flex items-center justify-between p-4 border border-gray-200 rounded-xl">
+              <div>
+                <p class="text-sm font-medium text-gray-800">第三方绑定</p>
+                <p class="text-xs text-gray-400 mt-0.5">微信 / 支付宝</p>
+              </div>
+              <button class="text-sm text-primary hover:underline" onclick="alert('演示环境暂不支持第三方绑定')">管理</button>
+            </div>
+            <div class="p-4 border border-red-200 rounded-xl bg-red-50">
+              <p class="text-sm font-medium text-red-600">注销账号</p>
+              <p class="text-xs text-gray-500 mt-1">注销后数据将无法恢复，请谨慎操作</p>
+              <button class="mt-3 text-sm text-red-600 border border-red-300 px-4 py-1.5 rounded-lg hover:bg-red-100 transition" onclick="confirmDelete()">注销账号</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 帮助反馈 ===== -->
+        <div id="panel-help" class="panel bg-white rounded-2xl shadow-sm p-8">
+          <h2 class="text-xl font-bold text-gray-800 mb-1">帮助反馈</h2>
+          <p class="text-sm text-gray-500 mb-6">常见问题与意见反馈</p>
+          <div class="space-y-3 mb-8">
+            <details class="p-4 bg-gray-50 rounded-xl">
+              <summary class="text-sm font-medium text-gray-800 cursor-pointer">如何上传合同进行审查？</summary>
+              <p class="text-sm text-gray-500 mt-3">在工作台点击「上传合同审查」，支持 PDF、Word、图片格式，上传后 AI 会自动分析风险条款。</p>
+            </details>
+            <details class="p-4 bg-gray-50 rounded-xl">
+              <summary class="text-sm font-medium text-gray-800 cursor-pointer">审查报告包含哪些内容？</summary>
+              <p class="text-sm text-gray-500 mt-3">包含关键字段抽取、风险条款清单（按高/中/低分级）、修改建议与协商话术、可下载的 Word 报告。</p>
+            </details>
+            <details class="p-4 bg-gray-50 rounded-xl">
+              <summary class="text-sm font-medium text-gray-800 cursor-pointer">多份合同如何对比？</summary>
+              <p class="text-sm text-gray-500 mt-3">在工作台选择「多份合同对比」，勾选 2 份及以上已审查合同，AI 会横向对比关键条款并给出推荐排序。</p>
+            </details>
+            <details class="p-4 bg-gray-50 rounded-xl">
+              <summary class="text-sm font-medium text-gray-800 cursor-pointer">我的合同数据安全吗？</summary>
+              <p class="text-sm text-gray-500 mt-3">合同数据仅用于本次审查，我们承诺保护你的个人信息，不会将数据用于其他用途。</p>
+            </details>
+          </div>
+          <div>
+            <h3 class="text-sm font-medium text-gray-800 mb-3">意见反馈</h3>
+            <textarea id="feedbackText" rows="4" placeholder="告诉我们你的建议或遇到的问题..." class="field-input w-full px-4 py-3 border border-gray-300 rounded-lg text-sm resize-none"></textarea>
+            <button onclick="submitFeedback()" class="mt-3 px-6 py-2.5 bg-gradient-to-r from-primary to-secondary text-white rounded-lg font-medium hover:shadow-lg transition text-sm">提交反馈</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="__toast" class="fixed top-6 left-1/2 -translate-x-1/2 px-5 py-2.5 bg-gray-800/90 text-white text-sm rounded-lg z-[60] shadow-lg hidden"></div>
+
+  <script>
+    const TOKEN_KEY = 'qitujianyue_token';
+    const USER_KEY = 'qitujianyue_username';
+    const PROFILE_KEY = 'qitujianyue_profile';
+    const PREFS_KEY = 'qitujianyue_prefs';
+
+    // 未登录跳转
+    if (!localStorage.getItem(TOKEN_KEY)) {
+      window.location.href = 'login.html';
+    }
+
+    const username = localStorage.getItem(USER_KEY) || '用户';
+    document.getElementById('userNameText').textContent = username;
+    document.getElementById('avatarText').textContent = username.charAt(0).toUpperCase();
+    document.getElementById('phoneDisplay').textContent = username;
+
+    // 选项配置
+    const CAREER_STAGES = [
+      { value: "应届生", icon: "graduation-cap", desc: "即将毕业或刚毕业" },
+      { value: "职场新人", icon: "sprout", desc: "工作 1-3 年" },
+      { value: "资深从业者", icon: "briefcase", desc: "工作 3 年以上" },
+      { value: "灵活就业", icon: "refresh-cw", desc: "自由职业/兼职" },
+      { value: "初次创业", icon: "rocket", desc: "正在创业" },
+      { value: "其他", icon: "sparkles", desc: "其他情况" },
+    ];
+    const INDUSTRIES = [
+      { value: "互联网", icon: "laptop" }, { value: "制造业", icon: "factory" },
+      { value: "服务业", icon: "concierge-bell" }, { value: "金融", icon: "wallet" },
+      { value: "教育", icon: "book-open" }, { value: "其他", icon: "pin" },
+    ];
+    const CONTRACT_TYPES = [
+      { value: "实习协议", icon: "pen-line" }, { value: "劳动合同", icon: "file-text" },
+      { value: "劳务协议", icon: "clipboard-list" }, { value: "兼职协议", icon: "clock" },
+      { value: "合作协议", icon: "handshake" }, { value: "保密协议", icon: "lock" },
+    ];
+    const LEGAL_SUPPORTS = [
+      { value: "有", icon: "check-check", desc: "公司法务/律师" },
+      { value: "没有", icon: "x-circle", desc: "无法务支持" },
+      { value: "不确定", icon: "help-circle", desc: "不清楚" },
+    ];
+
+    const profile = loadProfile();
+
+    function loadProfile() {
+      try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'); } catch { return {}; }
+    }
+    function saveProfileData() {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    }
+
+    function renderCards(containerId, options, multi, key) {
+      const c = document.getElementById(containerId);
+      c.innerHTML = options.map(o => `
+        <div class="opt-card rounded-xl p-4 flex items-center space-x-3 cursor-pointer ${(multi ? profile[key]||[] : profile[key]) === o.value || (multi && (profile[key]||[]).includes(o.value)) ? 'selected' : ''}" data-value="${o.value}">
+          <span class="text-2xl"><i data-lucide="${o.icon}" class="icon-lg"></i></span>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-gray-800">${o.value}</p>
+            ${o.desc ? `<p class="text-xs text-gray-400 truncate">${o.desc}</p>` : ''}
+          </div>
+        </div>`).join('');
+      c.querySelectorAll('.opt-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const v = card.dataset.value;
+          if (multi) {
+            profile[key] = profile[key] || [];
+            const i = profile[key].indexOf(v);
+            if (i >= 0) { profile[key].splice(i, 1); card.classList.remove('selected'); }
+            else { profile[key].push(v); card.classList.add('selected'); }
+          } else {
+            c.querySelectorAll('.opt-card').forEach(x => x.classList.remove('selected'));
+            card.classList.add('selected');
+            profile[key] = v;
+          }
+          updateProgress();
+        });
+      });
+    }
+
+    function calcProgress() {
+      let s = 0;
+      if (profile.careerStage) s += 20;
+      if (profile.industry) s += 15;
+      if ((profile.contractTypes || []).length) s += 15;
+      if (profile.legalSupport) s += 10;
+      // 地区作为一个问题组：选到“市”即视为完整（省 10 + 市 15）；区县为更细粒度，不计分
+      if (profile.province) s += 10;
+      if (profile.city) s += 15;
+      if ((profile.experience || '').trim()) s += 15;
+      return Math.min(100, s);
+    }
+
+    function updateProgress() {
+      const pct = calcProgress();
+      const ring = document.getElementById('profileRing');
+      const circ = 2 * Math.PI * 52;
+      ring.style.strokeDashoffset = circ * (1 - pct / 100);
+      document.getElementById('progressText').textContent = pct + '%';
+      const tip = document.getElementById('progressTip');
+      if (pct === 0) tip.textContent = '完善资料以获得更精准的建议';
+      else if (pct < 60) tip.textContent = '继续完善资料，AI 能更懂你';
+      else if (pct < 90) tip.textContent = '资料较为完善，建议补全剩余项';
+      renderViewMode();
+    }
+
+    // 渲染只读展示模式：只显示已填字段，未填的显示"未填写"
+    function renderViewMode() {
+      const val = v => (v && String(v).trim()) || null;
+      const arr = a => (Array.isArray(a) && a.length > 0) ? a.join('、') : null;
+      document.getElementById('viewCareerStage').textContent = val(profile.careerStage) || '未填写';
+      document.getElementById('viewIndustry').textContent = val(profile.industry) || '未填写';
+      document.getElementById('viewContractTypes').textContent = arr(profile.contractTypes) || '未填写';
+      document.getElementById('viewLegalSupport').textContent = val(profile.legalSupport) || '未填写';
+      const region = [profile.province, profile.city, profile.district].filter(Boolean).join(' / ');
+      document.getElementById('viewRegion').textContent = region || '未填写';
+      const exp = val(profile.experience);
+      const expEl = document.getElementById('viewExperience');
+      expEl.textContent = exp || '未填写';
+      if (!exp) expEl.classList.add('text-gray-400'); else expEl.classList.remove('text-gray-400');
+    }
+
+    // 切换到编辑模式
+    function toggleEditMode() {
+      document.getElementById('viewMode').classList.add('hidden');
+      document.getElementById('editMode').classList.remove('hidden');
+      document.getElementById('toggleEditBtn').classList.add('hidden');
+      // 编辑模式下渲染卡片选中状态
+      renderCards('careerStage', CAREER_STAGES, false, 'careerStage');
+      renderCards('industry', INDUSTRIES, false, 'industry');
+      renderCards('contractTypes', CONTRACT_TYPES, true, 'contractTypes');
+      renderCards('legalSupport', LEGAL_SUPPORTS, false, 'legalSupport');
+      // 恢复地区下拉框
+      if (profile.province) {
+        const p = document.getElementById('province');
+        p.value = profile.province;
+        p.dispatchEvent(new Event('change'));
+        if (profile.city) {
+          const c = document.getElementById('city');
+          c.value = profile.city;
+          c.dispatchEvent(new Event('change'));
+          if (profile.district) document.getElementById('district').value = profile.district;
+        }
+      }
+      if (profile.experience) document.getElementById('experience').value = profile.experience;
+      if (window.LucideIcon) LucideIcon.refresh();
+    }
+
+    // 取消编辑，回到只读模式
+    function cancelEdit() {
+      document.getElementById('editMode').classList.add('hidden');
+      document.getElementById('viewMode').classList.remove('hidden');
+      document.getElementById('toggleEditBtn').classList.remove('hidden');
+      if (window.LucideIcon) LucideIcon.refresh();
+    }
+
+    async function saveProfile() {
+      saveProfileData();
+      // 同步到数据库
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (token) {
+        try {
+          const res = await fetch('/api/user/profile', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify(profile),
+          });
+          if (res.ok) toast('资料已保存并同步');
+          else toast('资料已保存（本地），同步失败');
+        } catch (e) {
+          toast('资料已保存（本地），网络错误');
+        }
+      } else {
+        toast('资料已保存');
+      }
+      // 保存后回到只读模式
+      cancelEdit();
+      updateProgress();
+    }
+
+    // 省市区数据（全国完整版，来自 region-data.js）
+    const REGION = window.REGION_DATA;
+
+    function initRegion() {
+      const p = document.getElementById('province');
+      Object.keys(REGION).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k; p.appendChild(o); });
+      p.addEventListener('change', () => {
+        profile.province = p.value;
+        const c = document.getElementById('city');
+        c.innerHTML = '<option value="">城市</option>';
+        document.getElementById('district').innerHTML = '<option value="">区/县</option>';
+        document.getElementById('district').disabled = true;
+        if (p.value) {
+          Object.keys(REGION[p.value]).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k; c.appendChild(o); });
+          c.disabled = false;
+        } else c.disabled = true;
+        profile.city = ''; profile.district = ''; updateProgress();
+      });
+      document.getElementById('city').addEventListener('change', function() {
+        profile.city = this.value;
+        const d = document.getElementById('district');
+        d.innerHTML = '<option value="">区/县</option>';
+        if (this.value && profile.province) {
+          (REGION[profile.province][this.value] || []).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k; d.appendChild(o); });
+          d.disabled = false;
+        } else d.disabled = true;
+        profile.district = ''; updateProgress();
+      });
+      document.getElementById('district').addEventListener('change', function() { profile.district = this.value; updateProgress(); });
+      document.getElementById('experience').addEventListener('input', function() { profile.experience = this.value; updateProgress(); });
+
+      // 恢复
+      if (profile.province) { p.value = profile.province; p.dispatchEvent(new Event('change')); }
+      if (profile.city) { document.getElementById('city').value = profile.city; document.getElementById('city').dispatchEvent(new Event('change')); }
+      if (profile.district) document.getElementById('district').value = profile.district;
+      if (profile.experience) document.getElementById('experience').value = profile.experience;
+    }
+
+    // 菜单切换
+    document.querySelectorAll('.menu-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.getElementById('panel-' + item.dataset.panel).classList.add('active');
+        if (item.dataset.panel === 'reports') loadReports();
+      });
+    });
+
+    // 加载报告
+    async function loadReports() {
+      const list = document.getElementById('reportsList');
+      const token = localStorage.getItem(TOKEN_KEY);
+      try {
+        const r = await fetch('/api/user/history', { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await r.json();
+        const items = data.items || [];
+        if (items.length === 0) { list.innerHTML = '<div class="text-center text-sm text-gray-400 py-12">暂无审查报告，<a href="upload.html" class="text-primary underline">去审查一份合同</a></div>'; return; }
+        list.innerHTML = items.map(it => {
+          const s = { '高': 'risk-high', '中': 'risk-mid', '低': 'risk-low' }[it.overall_risk] || 'risk-low';
+          return `<a href="result.html?file_id=${it.file_id}" class="block p-4 border border-gray-200 rounded-xl hover:border-primary hover:shadow-md transition">
+            <div class="flex items-center justify-between">
+              <h4 class="font-medium text-gray-800 truncate">${it.filename}</h4>
+              <span class="risk-tag ${s}">${it.overall_risk || '未分析'}风险</span>
+            </div>
+            <p class="text-xs text-gray-400 mt-1">${(it.created_at||'').slice(0,10)} · ${it.contract_type || '—'} · 评分 ${it.risk_score ?? '-'}</p>
+          </a>`;
+        }).join('');
+      } catch { list.innerHTML = '<div class="text-center text-sm text-gray-400 py-12">加载失败，请重试</div>'; }
+    }
+
+    // 偏好设置
+    const prefs = loadPrefs();
+    function loadPrefs() {
+      try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); } catch { return {}; }
+    }
+    document.getElementById('prefRiskLevel').value = prefs.riskLevel || 'all';
+    document.getElementById('prefContractType').value = prefs.contractType || 'auto';
+    async function savePrefs() {
+      prefs.riskLevel = document.getElementById('prefRiskLevel').value;
+      prefs.contractType = document.getElementById('prefContractType').value;
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      // 同步到数据库
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (token) {
+        try {
+          await fetch('/api/user/prefs', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ riskLevel: prefs.riskLevel, contractType: prefs.contractType }),
+          });
+        } catch (e) { /* 数据库写入失败不影响本地保存 */ }
+      }
+      toast('偏好设置已保存');
+    }
+    function setTheme(t) {
+      if (window.QitujianyueTheme) { window.QitujianyueTheme.apply(t); toast('已切换到' + (t === 'dark' ? '深色' : '浅色') + '模式'); }
+    }
+
+    // 消息通知
+    function toggleNotify(el) {
+      el.classList.toggle('on');
+      const key = el.dataset.key;
+      const notif = JSON.parse(localStorage.getItem('qitujianyue_notify') || '{}');
+      notif[key] = el.classList.contains('on');
+      localStorage.setItem('qitujianyue_notify', JSON.stringify(notif));
+    }
+    // 恢复通知设置
+    (function() {
+      const notif = JSON.parse(localStorage.getItem('qitujianyue_notify') || '{}');
+      document.querySelectorAll('.toggle-switch[data-key]').forEach(el => {
+        if (notif[el.dataset.key] === false) el.classList.remove('on');
+        else if (notif[el.dataset.key] === true) el.classList.add('on');
+      });
+    })();
+
+    // 账号安全
+    function changePassword() {
+      const old = prompt('请输入原密码');
+      if (!old) return;
+      const nw = prompt('请输入新密码（至少6位）');
+      if (!nw || nw.length < 6) { alert('密码至少6位'); return; }
+      toast('演示环境：密码修改功能未对接后端');
+    }
+    function confirmDelete() {
+      if (confirm('确定要注销账号吗？此操作不可恢复。')) {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_KEY);
+        window.location.href = 'login.html';
+      }
+    }
+
+    // 反馈
+    function submitFeedback() {
+      const t = document.getElementById('feedbackText').value.trim();
+      if (!t) { toast('请输入反馈内容'); return; }
+      document.getElementById('feedbackText').value = '';
+      toast('反馈已提交，感谢你的建议！');
+    }
+
+    // Toast
+    let toastTimer;
+    function toast(msg) {
+      const t = document.getElementById('__toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 2500);
+    }
+
+    // 初始化
+    renderCards('careerStage', CAREER_STAGES, false, 'careerStage');
+    renderCards('industry', INDUSTRIES, false, 'industry');
+    renderCards('contractTypes', CONTRACT_TYPES, true, 'contractTypes');
+    renderCards('legalSupport', LEGAL_SUPPORTS, false, 'legalSupport');
+    LucideIcon.refresh();
+    initRegion();
+    updateProgress();
+
+    // 从数据库加载个人资料（覆盖本地，以服务端为准）
+    (async function loadProfileFromServer() {
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (!token) return;
+      try {
+        const res = await fetch('/api/user/profile', {
+          headers: { 'Authorization': 'Bearer ' + token },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const serverProfile = data.profile || {};
+        if (Object.keys(serverProfile).length === 0) return;
+        // 用服务端数据覆盖本地
+        Object.assign(profile, serverProfile);
+        saveProfileData();
+        // 重新渲染卡片和下拉框
+        renderCards('careerStage', CAREER_STAGES, false, 'careerStage');
+        renderCards('industry', INDUSTRIES, false, 'industry');
+        renderCards('contractTypes', CONTRACT_TYPES, true, 'contractTypes');
+        renderCards('legalSupport', LEGAL_SUPPORTS, false, 'legalSupport');
+        if (profile.province) {
+          const p = document.getElementById('province');
+          p.value = profile.province;
+          p.dispatchEvent(new Event('change'));
+          if (profile.city) {
+            const c = document.getElementById('city');
+            c.value = profile.city;
+            c.dispatchEvent(new Event('change'));
+            if (profile.district) document.getElementById('district').value = profile.district;
+          }
+        }
+        if (profile.experience) document.getElementById('experience').value = profile.experience;
+        updateProgress();
+        if (window.LucideIcon) LucideIcon.refresh();
+      } catch (e) { /* 网络失败不影响本地使用 */ }
+    })();
+  </script>
+  <script src="nav.js"></script>
+  <script>LucideIcon.init();</script>
+</body>
+</html>

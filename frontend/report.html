@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>导出报告 - 启途鉴约</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#0A192F',
+            secondary: '#007BFF',
+            riskHigh: '#E63946',
+            riskMid: '#F4A261',
+            riskLow: '#2A9D8F',
+          },
+          fontFamily: {
+            sans: ['Microsoft YaHei', 'PingFang SC', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    .report-container { max-width: 210mm; margin: 0 auto; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+    }
+  </style>
+  <link rel="stylesheet" href="styles.css?v=12">
+  <script src="theme.js?v=3"></script>
+  <script src="main.js?v=4"></script>
+  <script src="icon.js?v=3"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+  <!-- 顶部操作栏 -->
+  <div id="export" class="no-print bg-white shadow-sm sticky top-0 z-40 scroll-mt-20">
+    <div class="max-w-4xl mx-auto px-6 py-3 flex items-center justify-between">
+      <a href="result.html" class="text-gray-500 hover:text-primary flex items-center space-x-1 text-sm">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>返回审查结果</span>
+      </a>
+      <div class="flex items-center space-x-3">
+        <button onclick="exportWord()" class="px-4 py-2 text-sm text-white font-medium rounded-lg transition" style="background:#764ba2;border:1px solid #764ba2;">
+          导出 Word
+        </button>
+        <button onclick="exportPDF()" class="px-4 py-2 text-sm text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+          导出 PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-content">
+  <!-- 加载状态 -->
+  <div id="loadingState" class="max-w-4xl mx-auto px-6 py-20 text-center">
+    <div class="inline-block w-12 h-12 border-4 border-blue-200 border-t-primary rounded-full animate-spin"></div>
+    <p class="text-gray-500 mt-4">正在生成报告...</p>
+  </div>
+
+  <!-- 报告主体 -->
+  <div id="reportBody" class="report-container bg-white shadow-lg my-8 p-12 hidden">
+    <!-- 报告封面信息 -->
+    <div id="overview" class="text-center border-b-2 border-gray-100 pb-8 mb-8 scroll-mt-20">
+      <div class="inline-flex items-center justify-center w-16 h-16 mb-4">
+        <img src="logo.png" alt="启途鉴约" class="w-16 h-16 rounded-xl object-contain">
+      </div>
+      <h1 class="text-2xl font-bold text-gray-800 mb-2">合同风险审查决策辅助报告</h1>
+      <p class="text-gray-500">启途鉴约 PactPath · AI辅助合同风险审查平台</p>
+    </div>
+
+    <!-- 基本信息 -->
+    <div class="mb-8">
+      <h2 class="text-lg font-bold text-gray-800 mb-4">一、审查基本信息</h2>
+      <div class="grid grid-cols-2 gap-4 text-sm" id="basicInfo">
+        <!-- 动态生成 -->
+      </div>
+    </div>
+
+    <!-- 风险总览 -->
+    <div class="mb-8">
+      <h2 class="text-lg font-bold text-gray-800 mb-4">二、风险总评</h2>
+      <div class="flex items-center space-x-8 mb-6">
+        <div class="text-center">
+          <div class="w-24 h-24 rounded-full bg-gradient-to-br from-riskMid to-orange-400 flex items-center justify-center text-white">
+            <div>
+              <div class="text-3xl font-bold" id="reportScore">--</div>
+              <div class="text-xs" id="reportOverall">--</div>
+            </div>
+          </div>
+        </div>
+        <div class="flex-1">
+          <p class="text-gray-700 leading-relaxed mb-3" id="riskSummary">—</p>
+          <div class="flex space-x-6" id="riskCountTags">
+            <!-- 动态生成 -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 风险清单 -->
+    <div id="risks" class="mb-8 scroll-mt-20">
+      <h2 class="text-lg font-bold text-gray-800 mb-4">三、风险条款清单（按严重程度排序）</h2>
+      <div class="space-y-4" id="riskClauseList">
+        <!-- 动态生成 -->
+      </div>
+    </div>
+
+    <!-- 条款修改建议清单 -->
+    <div id="suggestions" class="mb-8 scroll-mt-20">
+      <h2 class="text-lg font-bold text-gray-800 mb-4">四、重点条款修改建议</h2>
+      <table class="w-full text-sm border border-gray-200 rounded-xl overflow-hidden">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-4 py-3 text-left font-medium text-gray-700 w-32">条款</th>
+            <th class="px-4 py-3 text-left font-medium text-gray-700">原文表述</th>
+            <th class="px-4 py-3 text-left font-medium text-gray-700">建议修改为</th>
+          </tr>
+        </thead>
+        <tbody id="suggestionTable" class="divide-y divide-gray-100">
+          <!-- 动态生成 -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 协商沟通话术合集 -->
+    <div class="mb-8">
+      <h2 class="text-lg font-bold text-gray-800 mb-4">五、核心协商沟通话术参考</h2>
+      <div id="scriptList" class="space-y-4">
+        <!-- 动态生成 -->
+      </div>
+    </div>
+
+    <!-- 签约要点备忘录 -->
+    <div class="mb-8">
+      <h2 class="text-lg font-bold text-gray-800 mb-4">六、签约前要点备忘录</h2>
+      <div class="grid grid-cols-2 gap-3" id="checklist">
+        <!-- 动态生成 -->
+      </div>
+    </div>
+
+    <!-- 页脚声明 -->
+    <div class="border-t border-gray-200 pt-6 text-center">
+      <p class="text-xs text-gray-400">
+        本报告由启途鉴约AI系统自动生成，仅供参考，不构成法律意见。<br>
+        具体法律问题请咨询专业律师。
+      </p>
+      <p class="text-xs text-gray-300 mt-2" id="reportTime">—</p>
+    </div>
+  </div>
+
+  <div class="h-12"></div>
+
+  <script>
+    const FILE_ID_KEY = 'qitujianyue_file_id';
+
+    const RISK_LABEL = { high: '高风险', mid: '中风险', low: '低风险' };
+    const RISK_COLOR = { high: 'bg-riskHigh', mid: 'bg-riskMid', low: 'bg-riskLow' };
+    const RISK_TEXT = { high: 'text-riskHigh', mid: 'text-riskMid', low: 'text-riskLow' };
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      // 从 URL query 读取 file_id，fallback 到 localStorage
+      const fileId = new URL(window.location.href).searchParams.get('file_id') || localStorage.getItem(FILE_ID_KEY);
+      if (!fileId) {
+        document.getElementById('loadingState').innerHTML =
+          '<p class="text-gray-500">未找到合同记录，请先<a href="upload.html" class="text-primary underline">上传合同</a>。</p>';
+        return;
+      }
+      localStorage.setItem(FILE_ID_KEY, fileId);
+      try {
+        const res = await fetch(`/api/report/${fileId}`);
+        if (!res.ok) throw new Error('加载报告失败');
+        const report = await res.json();
+        if (!report.clauses || !report.clauses.length) {
+          document.getElementById('loadingState').innerHTML =
+            '<div class="flex flex-col items-center py-16"><i data-lucide="file-x" class="w-16 h-16 text-gray-300 mb-4"></i><p class="text-gray-500 mb-4">暂无数据，请重新分析</p><a href="upload.html" class="px-4 py-2 bg-primary text-white text-sm rounded-lg hover:opacity-90 transition">重新上传分析</a></div>';
+          if (window.LucideIcon) LucideIcon.refresh();
+          return;
+        }
+        renderReport(report);
+      } catch (err) {
+        document.getElementById('loadingState').innerHTML =
+          '<p class="text-red-500">' + err.message + '</p>';
+      }
+    });
+
+    function renderReport(report) {
+      document.getElementById('loadingState').classList.add('hidden');
+      document.getElementById('reportBody').classList.remove('hidden');
+
+      const fields = report.fields || {};
+      const highCount = report.clauses.filter(c => c.risk_level === 'high').length;
+      const midCount = report.clauses.filter(c => c.risk_level === 'mid').length;
+      const lowCount = report.clauses.filter(c => c.risk_level === 'low').length;
+
+      // 基本信息
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日`;
+      const basicItems = [
+        { label: '合同类型', value: report.contract_type },
+        { label: '审查日期', value: dateStr },
+        { label: '岗位名称', value: fields.position || '—' },
+        { label: '合同期限', value: fields.contract_term || '—' },
+        { label: '月薪范围', value: fields.regular_salary || '—' },
+        { label: '试用期', value: fields.probation_period || '—' },
+      ];
+      document.getElementById('basicInfo').innerHTML = basicItems.map(it => `
+        <div class="flex">
+          <span class="text-gray-500 w-24 flex-shrink-0">${it.label}：</span>
+          <span class="text-gray-800">${it.value}</span>
+        </div>
+      `).join('');
+
+      // 风险总评
+      document.getElementById('reportScore').textContent = report.risk_score;
+      document.getElementById('reportOverall').textContent = report.overall_risk + '风险';
+      document.getElementById('riskSummary').innerHTML =
+        `本次审查共发现 <strong class="text-riskHigh">${highCount} 项高风险</strong>、` +
+        `<strong class="text-riskMid">${midCount} 项中风险</strong>、` +
+        `<strong class="text-riskLow">${lowCount} 项低风险</strong>条款。` +
+        `建议您重点关注高风险条款，与用人单位进一步协商确认后再签署。`;
+      document.getElementById('riskCountTags').innerHTML = `
+        <div class="flex items-center space-x-2">
+          <span class="w-3 h-3 rounded-full bg-riskHigh"></span><span class="text-sm text-gray-600">高风险 ${highCount} 项</span></div>
+        <div class="flex items-center space-x-2">
+          <span class="w-3 h-3 rounded-full bg-riskMid"></span><span class="text-sm text-gray-600">中风险 ${midCount} 项</span></div>
+        <div class="flex items-center space-x-2">
+          <span class="w-3 h-3 rounded-full bg-riskLow"></span><span class="text-sm text-gray-600">低风险 ${lowCount} 项</span></div>
+      `;
+
+      // 风险条款清单
+      document.getElementById('riskClauseList').innerHTML = report.clauses.map((c, i) => `
+        <div class="border border-gray-200 rounded-xl p-5">
+          <div class="flex items-center mb-2">
+            <span class="px-2 py-0.5 ${c.risk_level==='high'?'bg-red-50 text-riskHigh':c.risk_level==='mid'?'bg-yellow-50 text-riskMid':'bg-green-50 text-riskLow'} text-xs rounded font-medium mr-2">${RISK_LABEL[c.risk_level]}</span>
+            <span class="text-xs text-gray-400">${c.clause_number || ''} ${c.category ? '· ' + c.category : ''}</span>
+          </div>
+          <h3 class="font-semibold text-gray-800 mb-2">${i+1}. ${c.title}</h3>
+          <p class="text-sm text-gray-600 leading-relaxed mb-3">${c.explanation}</p>
+          <p class="text-sm"><span class="text-gray-500">建议：</span><span class="text-gray-700">${c.suggestion}</span></p>
+        </div>
+      `).join('');
+
+      // 修改建议表
+      document.getElementById('suggestionTable').innerHTML = report.clauses.slice(0, 5).map(c => `
+        <tr>
+          <td class="px-4 py-3 text-gray-500">${c.clause_number || c.category || '—'}</td>
+          <td class="px-4 py-3 text-gray-700">${c.original_text.split('\n')[0].slice(0, 30)}${c.original_text.length>30?'...':''}</td>
+          <td class="px-4 py-3 text-gray-700">${c.suggestion}</td>
+        </tr>
+      `).join('');
+
+      // 话术合集（取高风险条款）
+      const highRiskClauses = report.clauses.filter(c => c.risk_level === 'high');
+      document.getElementById('scriptList').innerHTML = highRiskClauses.map(c => `
+        <div class="bg-blue-50 rounded-xl p-5">
+          <h4 class="font-medium text-gray-800 mb-2">关于${c.title}</h4>
+          <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-line">${c.conservative_script || c.script || ''}</p>
+        </div>
+      `).join('') || '<p class="text-gray-400 text-sm">暂无高风险条款话术</p>';
+
+      // 备忘录
+      const checkItems = report.clauses.filter(c => c.risk_level !== 'low').map(c => ({
+        text: `确认「${c.title}」已协商调整`,
+        level: c.risk_level,
+      }));
+      document.getElementById('checklist').innerHTML = checkItems.map((it, i) => `
+        <div class="flex items-start space-x-2 p-3 bg-gray-50 rounded-lg">
+          <span class="w-5 h-5 rounded-full ${RISK_COLOR[it.level]} text-white text-xs flex items-center justify-center flex-shrink-0 mt-0.5">${i+1}</span>
+          <span class="text-sm text-gray-700">${it.text}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('reportTime').textContent = `报告生成时间：${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    }
+
+    // ============ 导出功能 ============
+    function exportWord() {
+      const report = document.getElementById('reportBody');
+      if (!report || report.classList.contains('hidden')) {
+        alert('报告尚未加载完成，请稍后再试');
+        return;
+      }
+      // 收集报告内容 HTML，内联基本样式
+      const style = `<style>
+        body { font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; color: #1e293b; padding: 40px; }
+        h1 { font-size: 22px; text-align: center; margin-bottom: 8px; }
+        h2 { font-size: 16px; margin-top: 24px; margin-bottom: 12px; }
+        table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+        th, td { border: 1px solid #e2e8f0; padding: 8px; font-size: 12px; text-align: left; }
+        th { background: #f8fafc; }
+        p { font-size: 13px; line-height: 1.8; }
+        .text-center { text-align: center; }
+        .mb-8 { margin-bottom: 32px; }
+      </style>`;
+      const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>合同风险审查报告</title>${style}</head><body>${report.innerHTML}</body></html>`;
+      const blob = new Blob(['\ufeff' + html], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `合同风险审查报告_${new Date().toISOString().slice(0,10)}.doc`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function exportPDF() {
+      const report = document.getElementById('reportBody');
+      if (!report || report.classList.contains('hidden')) {
+        alert('报告尚未加载完成，请稍后再试');
+        return;
+      }
+      const btn = event.target;
+      const origText = btn.textContent;
+      btn.textContent = '正在生成 PDF...';
+      btn.disabled = true;
+      try {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pageW = 210, pageH = 297;
+        const margin = 10;
+        const imgW = pageW - margin * 2;
+        const usableH = pageH - margin * 2;
+
+        // 收集细粒度截图单元：每个 section 的直接子元素（标题与内容块分开），
+        // 纵向列表容器（风险清单/话术）再细分为子卡片 → 分页只发生在块与块之间，不会切断文字行
+        const units = [];
+        report.querySelectorAll(':scope > div').forEach((sec) => {
+          // 封面区（logo+标题+副标题）整体作为一个单元，保持原始宽度不放大
+          if (sec.id === 'overview') { units.push(sec); return; }
+          const kids = Array.from(sec.children);
+          if (!kids.length) { units.push(sec); return; }
+          kids.forEach((k) => {
+            const isVerticalList = (k.id === 'riskClauseList' || k.id === 'scriptList') && k.children.length > 0;
+            if (isVerticalList) {
+              Array.from(k.children).forEach((c) => units.push(c));
+            } else {
+              units.push(k);
+            }
+          });
+        });
+
+        // 参考宽度：报告正文内容宽度。窄元素（如 logo 小图）按原始宽度比例绘制并水平居中，
+        // 避免小尺寸截图被拉伸到整页宽（否则 64px 的 logo 会放大到 190mm 占满一页）
+        const cs = getComputedStyle(report);
+        const refW = (report.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) || imgW;
+
+        // 截图单个元素：临时加 6px 底部保护边距，修复 html2canvas 对网格/行内容
+        // 测量偏差导致的最后一行被水平截断的问题
+        async function snap(el) {
+          const origPad = el.style.paddingBottom || '';
+          const computed = parseFloat(getComputedStyle(el).paddingBottom) || 0;
+          el.style.paddingBottom = (computed + 6) + 'px';
+          try {
+            return await html2canvas(el, {
+              scale: 2,
+              useCORS: true,
+              backgroundColor: '#ffffff',
+            });
+          } finally {
+            el.style.paddingBottom = origPad;
+          }
+        }
+
+        let cursorY = margin; // 当前页游标（mm）
+
+        for (const el of units) {
+          const canvas = await snap(el);
+          // 按元素实际宽度与正文宽度的比例绘制（窄元素不放大），并水平居中
+          const ratio = refW > 0 ? Math.min(1, (el.offsetWidth || refW) / refW) : 1;
+          const drawW = imgW * ratio;
+          const drawX = margin + (imgW - drawW) / 2;
+          let imgH = (canvas.height * drawW) / canvas.width;
+
+          if (imgH > usableH) {
+            // 单块超过一页高度（超长表格）：按像素切片分页
+            const pxPerMm = canvas.width / drawW;
+            const sliceHpx = Math.floor(usableH * pxPerMm);
+            let y = 0;
+            while (y < canvas.height) {
+              const h = Math.min(sliceHpx, canvas.height - y);
+              const tmp = document.createElement('canvas');
+              tmp.width = canvas.width;
+              tmp.height = h;
+              tmp.getContext('2d').drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+              const sliceH = (h * drawW) / canvas.width;
+              pdf.addPage();
+              pdf.addImage(tmp.toDataURL('image/jpeg', 0.92), 'JPEG', drawX, margin, drawW, sliceH);
+              y += h;
+            }
+            cursorY = margin;
+            continue;
+          }
+
+          if (cursorY + imgH > pageH - margin) {
+            // 当前页放不下 → 新开一页
+            pdf.addPage();
+            cursorY = margin;
+          }
+          pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', drawX, cursorY, drawW, imgH);
+          cursorY += imgH + 3; // 3mm 间距
+        }
+
+        pdf.save(`合同风险审查报告_${new Date().toISOString().slice(0,10)}.pdf`);
+      } catch (e) {
+        alert('PDF 生成失败：' + e.message);
+      } finally {
+        btn.textContent = origText;
+        btn.disabled = false;
+      }
+    }
+  </script>
+  </div><!-- /main-content -->
+  <script src="nav.js"></script>
+  <script>
+    window.__SIDEBAR_CONFIG__ = {
+      title: '功能中心',
+      subtitle: '合同审查全流程',
+      historyList: true,
+      items: [
+        { label: '快速合同审查', short: '快速审查', href: 'upload.html', icon: 'upload' },
+        { label: '风险详情', href: 'result.html', icon: 'shield' },
+        { label: '导出报告', href: 'report.html', icon: 'doc', open: true, children: [
+          { label: '报告概览', href: '#overview', icon: 'doc', active: true },
+          { label: '风险条款', href: '#risks', icon: 'alert' },
+          { label: '修改建议', href: '#suggestions', icon: 'edit' },
+        ]},
+        { label: '多合同对比', href: 'compare.html', icon: 'compare' },
+      ],
+    };
+  </script>
+  <script src="sidebar.js?v=9"></script>
+  <script>LucideIcon.init();</script>
+</body>
+</html>

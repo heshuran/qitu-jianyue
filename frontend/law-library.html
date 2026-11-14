@@ -1,0 +1,401 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>法律知识库 - 启途鉴约</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#0A192F',
+            secondary: '#007BFF',
+            riskHigh: '#E63946',
+            riskMid: '#F4A261',
+            riskLow: '#2A9D8F',
+          },
+          fontFamily: { sans: ['Microsoft YaHei', 'PingFang SC', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=11">
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <script src="theme.js?v=3"></script>
+  <script src="main.js?v=4"></script>
+  <script src="icon.js?v=3"></script>
+  <style>
+    .law-card { transition: all .25s ease; }
+    .law-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.06); border-color: rgba(0,123,255,0.25); }
+    /* 分类项：左侧 2px 科技蓝竖线 + 浅灰背景（替代紫色胶囊） */
+    .cat-item { transition: all .2s ease; padding: 6px 16px; border-radius: 4px; font-size: 13px; border: 1px solid #E2E8F0; background: white; color: #6b7280; cursor: pointer; }
+    .cat-item:hover { border-color: rgba(0,123,255,0.4); color: #007BFF; }
+    .cat-item.active { background: #F4F6F8; color: #0A192F; border-color: #E2E8F0; border-left: 2px solid #007BFF; font-weight: 600; padding-left: 14px; }
+    .tag-risk-high { background: rgba(230,57,70,0.1); color: #E63946; }
+    .tag-risk-mid { background: rgba(244,162,97,0.1); color: #F4A261; }
+    .tag-risk-low { background: rgba(42,157,143,0.1); color: #2A9D8F; }
+    /* 搜索框：聚焦时边框亮起科技蓝 */
+    #searchInput:focus { border-color: #007BFF !important; box-shadow: 0 0 0 3px rgba(0,123,255,0.12); }
+    .detail-panel { display: none; }
+    .detail-panel.active { display: block; animation: fade-in .3s ease both; }
+    @keyframes fade-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="bg-gray-50 font-sans min-h-screen">
+  <!-- 顶部导航（nav.js 自动注入） -->
+
+  <div class="max-w-7xl mx-auto px-6 py-8 main-content">
+    <!-- 搜索栏 -->
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold text-gray-800 mb-4">法律知识库</h1>
+      <div class="relative max-w-2xl">
+        <input id="searchInput" type="text" placeholder="搜索法条、关键词，如"试用期""竞业限制""加班费"..."
+          class="w-full px-5 py-3 pl-12 border text-sm bg-white transition outline-none" style="border-color:#E2E8F0;border-radius:4px;">
+        <i data-lucide="search" class="w-5 h-5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
+      </div>
+      <!-- 分类筛选标签栏 -->
+      <div id="categoryBar" class="flex flex-wrap gap-2 mt-4"></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- 内容区 -->
+      <div class="lg:col-span-2">
+        <!-- 法条列表 -->
+        <div id="lawList" class="space-y-3"></div>
+        <!-- 无结果 -->
+        <div id="noResult" class="hidden text-center py-16">
+          <i data-lucide="search-x" class="w-12 h-12 text-gray-300 mx-auto mb-3"></i>
+          <p class="text-gray-400 text-sm">未找到相关法条</p>
+        </div>
+      </div>
+
+      <!-- 右侧热门法条推荐 -->
+      <div class="lg:col-span-1">
+        <div class="bg-white rounded-2xl shadow-sm p-5 sticky top-20">
+          <div class="flex items-center space-x-2 mb-4">
+            <i data-lucide="trending-up" class="w-4 h-4 text-primary"></i>
+            <h3 class="text-sm font-semibold text-gray-800">热门法条推荐</h3>
+          </div>
+          <div id="hotList" class="space-y-3"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 法条详情弹层 -->
+    <div id="detailOverlay" class="fixed inset-0 z-[60] hidden" style="background:rgba(0,0,0,0.3);">
+      <div class="absolute inset-0 flex items-center justify-center p-6">
+        <div id="detailCard" class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden flex flex-col">
+          <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+            <h2 id="detailTitle" class="text-lg font-bold text-gray-800"></h2>
+            <button onclick="closeDetail()" class="text-gray-400 hover:text-gray-600 transition">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="px-6 py-5 overflow-y-auto flex-1">
+            <div id="detailMeta" class="flex flex-wrap gap-2 mb-4"></div>
+            <div id="detailContent" class="text-sm text-gray-700 leading-relaxed whitespace-pre-line"></div>
+            <div id="detailExplain" class="mt-6 p-4 bg-primary/5 rounded-xl">
+              <h4 class="text-sm font-semibold text-primary mb-2">适用说明</h4>
+              <p id="detailExplainText" class="text-sm text-gray-600 leading-relaxed"></p>
+            </div>
+            <div id="detailScenes" class="mt-4">
+              <h4 class="text-sm font-semibold text-gray-700 mb-2">相关风险场景</h4>
+              <div id="detailSceneTags" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="law-data.js?v=1"></script>
+  <script>
+    // 精选法条（带通俗解读和风险场景标签，排在前面）
+    const HANDPICKED = [
+      {
+        id: 1, title: "劳动合同法第十条", category: "劳动合同法",
+        content: "建立劳动关系，应当订立书面劳动合同。已建立劳动关系，未同时订立书面劳动合同的，应当自用工之日起一个月内订立书面劳动合同。\n用人单位与劳动者在用工前订立劳动合同的，劳动关系自用工之日起建立。",
+        explain: "用人单位必须在用工之日起一个月内签订书面劳动合同。超过一个月未签订的，应当向劳动者每月支付二倍的工资。",
+        scenes: [{ label: "未签合同", risk: "high" }, { label: "入职流程", risk: "mid" }],
+        hot: true,
+      },
+      {
+        id: 2, title: "劳动合同法第十九条", category: "劳动合同法",
+        content: "劳动合同期限三个月以上不满一年的，试用期不得超过一个月；劳动合同期限一年以上不满三年的，试用期不得超过二个月；三年以上固定期限和无固定期限的劳动合同，试用期不得超过六个月。\n同一用人单位与同一劳动者只能约定一次试用期。\n以完成一定工作任务为期限的劳动合同或者劳动合同期限不满三个月的，不得约定试用期。",
+        explain: "试用期长度有法定上限，且同一单位与同一员工只能约定一次试用期。试用期工资不得低于转正工资的80%。",
+        scenes: [{ label: "试用期过长", risk: "high" }, { label: "试用期工资低", risk: "high" }, { label: "重复约定试用期", risk: "mid" }],
+        hot: true,
+      },
+      {
+        id: 3, title: "劳动合同法第二十条", category: "劳动合同法",
+        content: "劳动者在试用期的工资不得低于本单位相同岗位最低档工资或者劳动合同约定工资的百分之八十，并不得低于用人单位所在地的最低工资标准。",
+        explain: "试用期工资有两个底线：不低于同岗位最低工资的80%，且不低于当地最低工资标准。",
+        scenes: [{ label: "试用期工资低", risk: "high" }],
+        hot: false,
+      },
+      {
+        id: 4, title: "劳动合同法第二十三条", category: "劳动合同法",
+        content: "用人单位与劳动者可以在劳动合同中约定保守用人单位的商业秘密和与知识产权相关的保密事项。\n对负有保密义务的劳动者，用人单位可以在劳动合同或者保密协议中与劳动者约定竞业限制条款，并约定在解除或者终止劳动合同后，在竞业限制期限内按月给予劳动者经济补偿。劳动者违反竞业限制约定的，应当按照约定向用人单位支付违约金。",
+        explain: "竞业限制必须给经济补偿，且仅限高级管理人员、高级技术人员和其他负有保密义务的人员。竞业限制期限不得超过两年。",
+        scenes: [{ label: "竞业限制", risk: "high" }, { label: "保密协议", risk: "mid" }],
+        hot: true,
+      },
+      {
+        id: 5, title: "劳动合同法第三十一条", category: "劳动合同法",
+        content: "用人单位应当严格执行劳动定额标准，不得强迫或者变相强迫劳动者加班。用人单位安排加班的，应当按照国家有关规定向劳动者支付加班费。",
+        explain: "加班应当支付加班费：工作日加班不低于工资150%，休息日加班不低于200%，法定休假日加班不低于300%。",
+        scenes: [{ label: "无偿加班", risk: "high" }, { label: "变相强制加班", risk: "mid" }],
+        hot: false,
+      },
+      {
+        id: 6, title: "劳动合同法第三十八条", category: "劳动合同法",
+        content: "用人单位有下列情形之一的，劳动者可以解除劳动合同：（一）未按照劳动合同约定提供劳动保护或者劳动条件的；（二）未及时足额支付劳动报酬的；（三）未依法为劳动者缴纳社会保险费的；（四）用人单位的规章制度违反法律、法规的规定，损害劳动者权益的...",
+        explain: "劳动者因用人单位过错解除合同的，用人单位应当支付经济补偿。这是劳动者维权的重要法律依据。",
+        scenes: [{ label: "拖欠工资", risk: "high" }, { label: "未缴社保", risk: "high" }],
+        hot: true,
+      },
+      {
+        id: 7, title: "劳动合同法第四十七条", category: "劳动合同法",
+        content: "经济补偿按劳动者在本单位工作的年限，每满一年支付一个月工资的标准向劳动者支付。六个月以上不满一年的，按一年计算；不满六个月的，向劳动者支付半个月工资的经济补偿。\n劳动者月工资高于用人单位所在直辖市、设区的市级人民政府公布的本地区上年度职工月平均工资三倍的，向其支付经济补偿的标准按职工月平均工资三倍的数额支付，向其支付经济补偿的年限最高不超过十二年。",
+        explain: "经济补偿即俗称的\u201cN\u201d，每满一年补偿一个月工资。高收入者有三倍封顶和十二年上限。",
+        scenes: [{ label: "经济补偿", risk: "mid" }, { label: "离职赔偿", risk: "mid" }],
+        hot: false,
+      },
+      {
+        id: 8, title: "劳动合同法第八十二条", category: "劳动合同法",
+        content: "用人单位自用工之日起超过一个月不满一年未与劳动者订立书面劳动合同的，应当向劳动者每月支付二倍的工资。\n用人单位违反本法规定不与劳动者订立无固定期限劳动合同的，自应当订立无固定期限劳动合同之日起向劳动者每月支付二倍的工资。",
+        explain: "未签合同超过一个月的，劳动者可主张双倍工资。这是维权中最常见的赔偿诉求之一。",
+        scenes: [{ label: "未签合同", risk: "high" }, { label: "双倍工资", risk: "high" }],
+        hot: true,
+      },
+      {
+        id: 9, title: "民法典第五百零九条", category: "民法典",
+        content: "当事人应当按照约定全面履行自己的义务。当事人应当遵循诚信原则，根据合同的性质、目的和交易习惯履行通知、协助、保密等义务。",
+        explain: "合同双方应诚信履约。用人单位和劳动者都应按照合同约定全面履行义务。",
+        scenes: [{ label: "违约责任", risk: "mid" }],
+        hot: false,
+      },
+      {
+        id: 10, title: "社会保险法第五十八条", category: "社会保险法",
+        content: "用人单位应当自用工之日起三十日内为其职工向社会保险经办机构申请办理社会保险登记。未办理社会保险登记的，由社会保险经办机构核定其应当缴纳的社会保险费。",
+        explain: "用人单位必须在用工30天内为员工办理社保登记。未缴社保的，劳动者可以向社保部门投诉。",
+        scenes: [{ label: "未缴社保", risk: "high" }, { label: "社保断缴", risk: "mid" }],
+        hot: false,
+      },
+      {
+        id: 11, title: "最高人民法院关于审理劳动争议案件适用法律若干问题的解释（一）", category: "司法解释",
+        content: "劳动者与用人单位之间发生的下列纠纷，属于劳动争议，当事人不服劳动争议仲裁委员会作出的裁决，依法向人民法院起诉的，人民法院应当受理：（一）劳动者与用人单位在履行劳动合同过程中发生的纠纷；（二）劳动者与用人单位之间没有订立书面劳动合同，但已形成劳动关系后发生的纠纷...",
+        explain: "劳动争议需先经劳动仲裁，对仲裁裁决不服的才能向法院起诉。仲裁时效为一年。",
+        scenes: [{ label: "劳动仲裁", risk: "mid" }, { label: "诉讼程序", risk: "low" }],
+        hot: false,
+      },
+      {
+        id: 12, title: "工资支付暂行规定", category: "地方规定",
+        content: "用人单位应将工资支付给劳动者本人。用人单位必须书面记录支付劳动者工资的数额、时间、领取者的姓名以及签字，并保存两年以上备查。",
+        explain: "用人单位应保存工资支付记录两年以上。劳动者有权要求查阅工资支付记录。",
+        scenes: [{ label: "工资记录", risk: "low" }, { label: "拖欠工资", risk: "high" }],
+        hot: false,
+      },
+    ];
+
+    // 合并：精选 + 全量法条（跳过与精选同标题的，避免重复），重新编 id
+    const LAWS = (() => {
+      const full = (window.LAW_DATA || []).filter(
+        g => !HANDPICKED.some(h => h.title === g.title)
+      );
+      return [...HANDPICKED, ...full].map((l, i) => ({ ...l, id: i + 1 }));
+    })();
+
+    let currentCat = 'all';
+    let currentSearch = '';
+
+    // 分类定义（供筛选栏与 URL 参数映射使用）
+    const CATEGORIES = [
+      { key: 'all', label: '全部法条' },
+      { key: '劳动合同法', label: '劳动合同法' },
+      { key: '劳动法', label: '劳动法' },
+      { key: '劳动合同法实施条例', label: '实施条例' },
+      { key: '社会保险法', label: '社会保险法' },
+      { key: '劳动争议调解仲裁法', label: '仲裁法' },
+      { key: '司法解释', label: '司法解释' },
+      { key: '工资支付暂行规定', label: '工资支付规定' },
+      { key: '职工带薪年休假条例', label: '年休假条例' },
+      { key: '女职工劳动保护特别规定', label: '女职工保护' },
+      { key: '民法典', label: '民法典' },
+      { key: '地方规定', label: '地方规定' },
+    ];
+
+    function renderList() {
+      let filtered = LAWS;
+      if (currentCat !== 'all') {
+        filtered = filtered.filter(l => l.category === currentCat);
+      }
+      if (currentSearch) {
+        const q = currentSearch.toLowerCase();
+        filtered = filtered.filter(l =>
+          l.title.toLowerCase().includes(q) ||
+          l.content.toLowerCase().includes(q) ||
+          l.explain.toLowerCase().includes(q) ||
+          l.scenes.some(s => s.label.toLowerCase().includes(q))
+        );
+      }
+
+      const list = document.getElementById('lawList');
+      const noResult = document.getElementById('noResult');
+
+      if (filtered.length === 0) {
+        list.innerHTML = '';
+        noResult.classList.remove('hidden');
+        return;
+      }
+      noResult.classList.add('hidden');
+
+      list.innerHTML = filtered.map(law => {
+        const sceneTags = law.scenes.map(s => {
+          const cls = s.risk === 'high' ? 'tag-risk-high' : s.risk === 'mid' ? 'tag-risk-mid' : 'tag-risk-low';
+          return `<span class="text-xs px-2 py-0.5 rounded-full ${cls}">${s.label}</span>`;
+        }).join('');
+        return `
+          <div class="law-card bg-white rounded-xl border border-gray-100 p-5 cursor-pointer" onclick="showDetail(${law.id})">
+            <div class="flex items-start justify-between mb-2">
+              <h4 class="font-semibold text-gray-800 text-sm">${law.title}</h4>
+              <span class="text-xs text-gray-400 whitespace-nowrap ml-3">${law.category}</span>
+            </div>
+            <p class="text-sm text-gray-500 leading-relaxed line-clamp-2">${law.content.slice(0, 120)}...</p>
+            <div class="flex flex-wrap gap-1.5 mt-3">${sceneTags}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderHot() {
+      const hot = LAWS.filter(l => l.hot);
+      document.getElementById('hotList').innerHTML = hot.slice(0, 5).map((l, i) => `
+        <div class="flex items-start space-x-2.5 cursor-pointer group" onclick="showDetail(${l.id})">
+          <span class="text-xs font-bold ${i < 3 ? 'text-primary' : 'text-gray-300'} mt-0.5">${i + 1}</span>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm text-gray-700 group-hover:text-primary transition truncate">${l.title}</p>
+            <p class="text-xs text-gray-400 mt-0.5">${l.category}</p>
+          </div>
+        </div>`).join('');
+    }
+
+    function showDetail(id) {
+      const law = LAWS.find(l => l.id === id);
+      if (!law) return;
+      document.getElementById('detailTitle').textContent = law.title;
+      document.getElementById('detailContent').textContent = law.content;
+      document.getElementById('detailExplainText').textContent =
+        law.explain || '本条展示法律原文，通俗解读持续补充中。';
+
+      const meta = document.getElementById('detailMeta');
+      meta.innerHTML = `<span class="text-xs px-2.5 py-1 bg-primary/10 text-primary rounded-full">${law.category}</span>`;
+
+      const scenes = law.scenes || [];
+      const sceneBox = document.getElementById('detailScenes');
+      if (scenes.length === 0) {
+        sceneBox.classList.add('hidden');
+      } else {
+        sceneBox.classList.remove('hidden');
+        document.getElementById('detailSceneTags').innerHTML = scenes.map(s => {
+          const cls = s.risk === 'high' ? 'tag-risk-high' : s.risk === 'mid' ? 'tag-risk-mid' : 'tag-risk-low';
+          return `<span class="text-xs px-2.5 py-1 rounded-full ${cls}">${s.label}</span>`;
+        }).join('');
+      }
+
+      document.getElementById('detailOverlay').classList.remove('hidden');
+    }
+
+    function closeDetail() {
+      document.getElementById('detailOverlay').classList.add('hidden');
+    }
+
+    document.getElementById('detailOverlay').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeDetail();
+    });
+
+    // 分类切换：渲染筛选标签栏并绑定点击
+    function renderCategoryBar() {
+      const bar = document.getElementById('categoryBar');
+      if (!bar) return;
+      bar.innerHTML = CATEGORIES.map(c => {
+        const active = currentCat === c.key ? 'active' : '';
+        return `<button class="cat-item ${active}" data-cat="${c.key}">${c.label}</button>`;
+      }).join('');
+      bar.querySelectorAll('.cat-item').forEach(item => {
+        item.addEventListener('click', () => {
+          currentCat = item.dataset.cat;
+          renderCategoryBar();
+          renderList();
+          // 同步 URL 参数（不刷新页面）
+          const url = new URL(window.location.href);
+          if (currentCat === 'all') url.searchParams.delete('cat');
+          else url.searchParams.set('cat', currentCat);
+          window.history.replaceState({}, '', url);
+        });
+      });
+    }
+
+    // 搜索
+    let searchTimer;
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        currentSearch = e.target.value.trim();
+        renderList();
+      }, 200);
+    });
+
+    // URL 参数处理：直接设置 currentCat，不依赖 click
+    const params = new URLSearchParams(location.search);
+    const catParam = params.get('cat');
+    if (catParam) {
+      // 兼容旧短名映射
+      const aliasMap = { risk: '劳动合同法', case: '司法解释', term: '民法典' };
+      const targetCat = aliasMap[catParam] || catParam;
+      const valid = CATEGORIES.find(c => c.key === targetCat);
+      if (valid) currentCat = targetCat;
+    }
+
+    renderCategoryBar();
+    renderList();
+    renderHot();
+
+    // 侧边栏同页面导航回调：点击侧栏分类链接时，不刷新页面，
+    // 仅更新法条列表内容和分类筛选栏（侧边栏保持不动）
+    window.__SIDEBAR_NAV__ = function (url) {
+      const cat = url.searchParams.get('cat');
+      const aliasMap = { risk: '劳动合同法', case: '司法解释', term: '民法典' };
+      currentCat = cat ? (aliasMap[cat] || cat) : 'all';
+      const valid = CATEGORIES.find(c => c.key === currentCat);
+      if (!valid) currentCat = 'all';
+      renderCategoryBar();
+      renderList();
+      renderHot();
+    };
+  </script>
+  <script src="nav.js"></script>
+  <script>
+    // 根据 URL cat 参数动态设置侧边栏 active 状态
+    const _sidebarCat = new URLSearchParams(location.search).get('cat') || 'all';
+    const _aliasMap = { risk: '劳动合同法', case: '司法解释', term: '民法典' };
+    const _activeCat = _aliasMap[_sidebarCat] || _sidebarCat;
+    window.__SIDEBAR_CONFIG__ = {
+      title: '法律知识库',
+      subtitle: '法条查询与解读',
+      items: [
+        { label: '全部法条', href: 'law-library.html', icon: 'list', active: _activeCat === 'all' },
+        { label: '劳动合同法', href: 'law-library.html?cat=劳动合同法', icon: 'book', active: _activeCat === '劳动合同法' },
+        { label: '民法典', href: 'law-library.html?cat=民法典', icon: 'book', active: _activeCat === '民法典' },
+        { label: '社会保险法', href: 'law-library.html?cat=社会保险法', icon: 'shield', active: _activeCat === '社会保险法' },
+        { label: '司法解释', href: 'law-library.html?cat=司法解释', icon: 'scale', active: _activeCat === '司法解释' },
+        { label: '地方规定', href: 'law-library.html?cat=地方规定', icon: 'info', active: _activeCat === '地方规定' },
+      ]
+    };
+  </script>
+  <script src="sidebar.js"></script>
+  <script>LucideIcon.init(); if (window.AOS) { AOS.init({ duration: 700, easing: 'ease-out-cubic', once: true, offset: 80 }); }</script>
+</body>
+</html>
