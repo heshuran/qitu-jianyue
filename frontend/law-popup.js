@@ -129,7 +129,7 @@
 
   var anchorEl = null;
 
-  // 让卡片贴着被点击的法条引用显示：默认在下方，空间不足则翻到上方，并夹在视口内
+  // 让卡片贴着被点击的法条显示：优先在正上方居中，上方放不下再翻到下方，并夹在视口内
   function place() {
     var card = document.getElementById('lp-card');
     if (!card) return;
@@ -139,10 +139,10 @@
     if (anchorEl && anchorEl.getBoundingClientRect) {
       var r = anchorEl.getBoundingClientRect();
       left = r.left + r.width / 2 - cw / 2;
-      top = r.bottom + 10;
-      if (top + ch > vh - 12) {
-        var above = r.top - ch - 10;
-        top = above >= 12 ? above : Math.max(12, vh - ch - 12);
+      top = r.top - ch - 10;
+      if (top < 12) {
+        var below = r.bottom + 10;
+        top = (below + ch <= vh - 12) ? below : Math.max(12, vh - ch - 12);
       }
     } else {
       left = (vw - cw) / 2;
@@ -189,6 +189,18 @@
     });
   }
 
+  // 直接展示一条已知法条（知识库列表点卡片用，标题/原文/解读都已就绪，无需再查）
+  function showArticle(law, anchor) {
+    anchorEl = anchor || null;
+    show(
+      '<span class="lp-tag">' + esc(law.category || '') + '</span>' +
+      '<p class="lp-text">' + esc(law.content || '') + '</p>' +
+      '<div class="lp-explain"><h4>适用说明</h4><p>' +
+      esc(law.explain || '本条展示法律原文，通俗解读持续补充中。') + '</p></div>',
+      esc(law.title || '')
+    );
+  }
+
   document.addEventListener('click', function (e) {
     var t = e.target;
     while (t && t !== document.body) {
@@ -209,12 +221,13 @@
   window.addEventListener('scroll', reposition, true);
   window.addEventListener('resize', reposition);
 
-  // 点弹窗以外的地方关闭；点到别的法条引用则不关（由上面的点击逻辑切换内容）
+  // 点弹窗以外的地方关闭；点到触发它的元素或别的法条则不关（由点击逻辑切换内容）
   document.addEventListener('click', function (e) {
     var el = document.getElementById('lp-overlay');
     if (!el || !el.classList.contains('lp-show')) return;
     var card = document.getElementById('lp-card');
     if (card && card.contains(e.target)) return;
+    if (anchorEl && anchorEl.contains && anchorEl.contains(e.target)) return;
     var t = e.target;
     while (t && t !== document.body) {
       if (t.className && String(t.className).indexOf('lp-ref') >= 0) return;
@@ -227,5 +240,5 @@
     if (e.key === 'Escape') close();
   });
 
-  window.LawRef = { wrap: wrap, open: open, close: close };
+  window.LawRef = { wrap: wrap, open: open, showArticle: showArticle, close: close };
 })();

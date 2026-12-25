@@ -304,11 +304,9 @@
     function showDetail(id, el) {
       const law = LAWS.find(l => l.id === id);
       if (!law) return;
-      // 优先用锚定弹窗：弹窗贴着被点击的卡片出现，并保证落在可视区域内
-      if (window.LawRef) {
-        const m = law.title.match(/第([一二三四五六七八九十百千零\d]+)条$/);
-        const name = m ? law.title.slice(0, law.title.length - m[0].length) : law.title;
-        window.LawRef.open(name, m ? m[1] : '', el || null);
+      // 用锚定弹窗：弹窗贴着被点击的卡片显示，并保证落在可视区域内
+      if (window.LawRef && window.LawRef.showArticle) {
+        window.LawRef.showArticle(law, el || null);
         return;
       }
       document.getElementById('detailTitle').textContent = law.title;
@@ -412,7 +410,7 @@
       renderHot();
     };
   </script>
-  <script src="law-popup.js?v=3"></script>
+  <script src="law-popup.js?v=4"></script>
   <script src="nav.js?v=10"></script>
   <script>
     // 根据 URL cat 参数动态设置侧边栏 active 状态
