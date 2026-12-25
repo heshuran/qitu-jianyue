@@ -2270,7 +2270,14 @@
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ decision }),
-            }).then((r) => { if (!r.ok) throw r; })
+            }).then((r) => {
+              if (r.status === 400) {
+                // 旧 Run（服务重启前创建）的审批等待状态已丢失，按钮点了也无效，明确提示重跑
+                this.appendSystem('这次审查的审批已失效（该任务创建于服务重启前或已结束）。请重新发起一次新的审查，新任务的审批与金额评估可正常使用。');
+                return;
+              }
+              if (!r.ok) throw r;
+            })
               .catch((e) => {
                 // AbortError 是用户切换 Run/导航导致的正常中止，不报失败
                 if (e.name !== 'AbortError') {
