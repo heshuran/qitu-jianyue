@@ -263,7 +263,7 @@
           return `<span class="text-xs px-2 py-0.5 rounded-full ${cls}">${s.label}</span>`;
         }).join('');
         return `
-          <div class="law-card bg-white rounded-xl border border-gray-100 p-5 cursor-pointer" onclick="showDetail(${law.id})">
+          <div class="law-card bg-white rounded-xl border border-gray-100 p-5 cursor-pointer" onclick="showDetail(${law.id}, this)">
             <div class="flex items-start justify-between mb-2">
               <h4 class="font-semibold text-gray-800 text-sm">${law.title}</h4>
               <span class="text-xs text-gray-400 whitespace-nowrap ml-3">${law.category}</span>
@@ -292,7 +292,7 @@
     function renderHot() {
       const hot = LAWS.filter(l => l.hot);
       document.getElementById('hotList').innerHTML = hot.slice(0, 5).map((l, i) => `
-        <div class="flex items-start space-x-2.5 cursor-pointer group" onclick="showDetail(${l.id})">
+        <div class="flex items-start space-x-2.5 cursor-pointer group" onclick="showDetail(${l.id}, this)">
           <span class="text-xs font-bold ${i < 3 ? 'text-primary' : 'text-gray-300'} mt-0.5">${i + 1}</span>
           <div class="flex-1 min-w-0">
             <p class="text-sm text-gray-700 group-hover:text-primary transition truncate">${l.title}</p>
@@ -301,9 +301,16 @@
         </div>`).join('');
     }
 
-    function showDetail(id) {
+    function showDetail(id, el) {
       const law = LAWS.find(l => l.id === id);
       if (!law) return;
+      // 优先用锚定弹窗：弹窗贴着被点击的卡片出现，并保证落在可视区域内
+      if (window.LawRef) {
+        const m = law.title.match(/第([一二三四五六七八九十百千零\d]+)条$/);
+        const name = m ? law.title.slice(0, law.title.length - m[0].length) : law.title;
+        window.LawRef.open(name, m ? m[1] : '', el || null);
+        return;
+      }
       document.getElementById('detailTitle').textContent = law.title;
       document.getElementById('detailContent').textContent = law.content;
       document.getElementById('detailExplainText').textContent =
@@ -405,6 +412,7 @@
       renderHot();
     };
   </script>
+  <script src="law-popup.js?v=3"></script>
   <script src="nav.js?v=10"></script>
   <script>
     // 根据 URL cat 参数动态设置侧边栏 active 状态
