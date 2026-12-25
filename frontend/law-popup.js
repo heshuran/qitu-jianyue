@@ -81,11 +81,12 @@
     var css = ''
       + '.lp-ref{color:#0353a4;border-bottom:1px dashed rgba(3,83,164,.55);cursor:pointer;transition:color .2s,border-color .2s}'
       + '.lp-ref:hover{color:#007bff;border-bottom-color:#007bff}'
-      + '#lp-overlay{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;'
-      + 'background:rgba(15,23,42,.45);padding:24px;backdrop-filter:blur(2px)}'
-      + '#lp-overlay.lp-show{display:flex}'
-      + '#lp-card{background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(15,23,42,.25);width:100%;max-width:660px;'
-      + 'max-height:82vh;display:flex;flex-direction:column;overflow:hidden;animation:lp-in .18s ease-out}'
+      + '#lp-overlay{position:fixed;inset:0;z-index:9999;display:none;background:rgba(15,23,42,.12);pointer-events:none}'
+      + '#lp-overlay.lp-show{display:block}'
+      + '#lp-card{position:fixed;z-index:10000;background:#fff;border-radius:14px;pointer-events:auto;'
+      + 'box-shadow:0 18px 48px rgba(15,23,42,.22),0 0 0 1px rgba(15,23,42,.06);width:460px;'
+      + 'max-width:calc(100vw - 24px);max-height:min(62vh,560px);display:flex;flex-direction:column;'
+      + 'overflow:hidden;animation:lp-in .16s ease-out}'
       + '@keyframes lp-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}'
       + '.lp-head{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid #f1f5f9}'
       + '.lp-title{font-size:17px;font-weight:700;color:#0a192f;margin:0}'
@@ -126,19 +127,48 @@
     if (el) el.classList.remove('lp-show');
   }
 
+  var anchorEl = null;
+
+  // 让卡片贴着被点击的法条引用显示：默认在下方，空间不足则翻到上方，并夹在视口内
+  function place() {
+    var card = document.getElementById('lp-card');
+    if (!card) return;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var cw = card.offsetWidth, ch = card.offsetHeight;
+    var left, top;
+    if (anchorEl && anchorEl.getBoundingClientRect) {
+      var r = anchorEl.getBoundingClientRect();
+      left = r.left + r.width / 2 - cw / 2;
+      top = r.bottom + 10;
+      if (top + ch > vh - 12) {
+        var above = r.top - ch - 10;
+        top = above >= 12 ? above : Math.max(12, vh - ch - 12);
+      }
+    } else {
+      left = (vw - cw) / 2;
+      top = Math.max(12, (vh - ch) / 2);
+    }
+    left = Math.max(12, Math.min(left, vw - cw - 12));
+    card.style.left = left + 'px';
+    card.style.top = top + 'px';
+  }
+
   function show(inner, title) {
     var el = root();
-    document.getElementById('lp-card').innerHTML =
+    el.classList.add('lp-show');
+    var card = document.getElementById('lp-card');
+    card.innerHTML =
       '<div class="lp-head"><h3 class="lp-title">' + title + '</h3>' +
       '<button class="lp-close" type="button" aria-label="关闭">&times;</button></div>' +
       '<div class="lp-body">' + inner + '</div>';
-    document.getElementById('lp-card').querySelector('.lp-close').onclick = close;
-    el.classList.add('lp-show');
+    card.querySelector('.lp-close').onclick = close;
+    place();
     var body = el.querySelector('.lp-body');
     if (body) body.scrollTop = 0;
   }
 
-  function open(lawName, artNo) {
+  function open(lawName, artNo, anchor) {
+    anchorEl = anchor || null;
     ensureData(function () {
       var d = findArticle(lawName, artNo);
       if (!d) {
@@ -165,11 +195,32 @@
       if (t.className && String(t.className).indexOf('lp-ref') >= 0) {
         e.preventDefault();
         e.stopPropagation();
-        open(t.getAttribute('data-law-name'), t.getAttribute('data-law-art'));
+        open(t.getAttribute('data-law-name'), t.getAttribute('data-law-art'), t);
         return;
       }
       t = t.parentNode;
     }
+  });
+
+  function reposition() {
+    var el = document.getElementById('lp-overlay');
+    if (el && el.classList.contains('lp-show')) place();
+  }
+  window.addEventListener('scroll', reposition, true);
+  window.addEventListener('resize', reposition);
+
+  // 点弹窗以外的地方关闭；点到别的法条引用则不关（由上面的点击逻辑切换内容）
+  document.addEventListener('click', function (e) {
+    var el = document.getElementById('lp-overlay');
+    if (!el || !el.classList.contains('lp-show')) return;
+    var card = document.getElementById('lp-card');
+    if (card && card.contains(e.target)) return;
+    var t = e.target;
+    while (t && t !== document.body) {
+      if (t.className && String(t.className).indexOf('lp-ref') >= 0) return;
+      t = t.parentNode;
+    }
+    close();
   });
 
   document.addEventListener('keydown', function (e) {
