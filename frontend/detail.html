@@ -106,6 +106,9 @@
             <div class="bg-gray-50 rounded-xl p-5 mb-6 text-sm">
               <p class="text-gray-700 leading-relaxed whitespace-pre-line" id="legalBasisText">—</p>
             </div>
+
+            <div id="amountAssessment" class="hidden bg-red-50 border border-red-100 rounded-xl p-5 mb-6 text-sm">
+            </div>
           </div>
 
           <!-- Tab 内容：风险说明 -->
@@ -276,6 +279,21 @@
       const _lbText = escapeHtml(c.legal_basis || '暂无数据，请重新分析');
       document.getElementById('legalBasisText').innerHTML =
         window.LawRef ? window.LawRef.wrap(_lbText) : _lbText;
+
+      // 金额专项评估结论（由金额风险评估步骤回写，无则隐藏）
+      const _aa = c.amount_assessment;
+      const _aaEl = document.getElementById('amountAssessment');
+      if (_aa && _aa.verdict) {
+        _aaEl.classList.remove('hidden');
+        _aaEl.innerHTML =
+          '<p class="font-medium text-red-600 mb-2">金额专项评估</p>' +
+          '<p class="text-gray-700 leading-relaxed">' + escapeHtml(_aa.verdict) + '</p>' +
+          (_aa.basis ? '<p class="text-gray-500 mt-2">依据：' + (window.LawRef ? window.LawRef.wrap(escapeHtml(_aa.basis)) : escapeHtml(_aa.basis)) + '</p>' : '') +
+          (_aa.suggestion ? '<p class="text-gray-500 mt-1">建议：' + escapeHtml(_aa.suggestion) + '</p>' : '');
+      } else {
+        _aaEl.classList.add('hidden');
+        _aaEl.innerHTML = '';
+      }
 
       // 风险影响
       const impacts = c.risk_impacts && c.risk_impacts.length ? c.risk_impacts : (c.explanation ? [c.explanation] : ['暂无数据，请重新分析']);

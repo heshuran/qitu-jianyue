@@ -2243,7 +2243,7 @@
             </div>
           </div>
           <div class="approval-hint" style="margin-top:8px;font-size:12px;color:#64748b;line-height:1.7;">
-            这里不是审批钱，也无需填写任何金额。「批准」= 继续执行本步骤（把违约金、赔偿金等金额条款单独评估，额外调用一次大模型）；「拒绝」= 跳过本步骤，不影响最终审查报告。
+            这里不是审批钱，也无需填写任何金额。「批准」= 执行金额专项评估：提取条款中的金额数字，与法定上限/下限比对，结论写回条款并可能上调风险评分，直接影响最终报告；「跳过此步」= 不做该评估，报告按已有风险结论生成。
           </div>
           <div class="approval-actions">
             <button class="ac-btn ac-btn-primary" data-approval-act="approved" data-approval-id="${escapeHtml(evt.approval_id)}"><i data-lucide="check"></i>批准（继续评估）</button>

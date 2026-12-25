@@ -978,52 +978,71 @@ class RunManager:
 
         if tool == "amount_report":
             report = s.context.get("report", {})
-            clauses = report.get("clauses", [])
-            amount_points = []
-            for c in clauses:
-                txt = (c.get("original_text") or "") + (c.get("title") or "")
-                if any(kw in txt for kw in ("违约金", "赔偿", "万", "元")):
-                    amount_points.append(
-                        {
-                            "clause_id": c.get("id"),
-                            "title": c.get("title"),
-                            "level": c.get("risk_level"),
-                            "original_text": c.get("original_text"),
-                        }
-                    )
-            s.context["amount_points"] = amount_points
-            summary = f"金额风险评估完成，识别 {len(amount_points)} 个金额风险点"
-            level_map = {"high": "高", "mid": "中", "low": "低"}
+            # 规则引擎真评估：提取金额 → 比对法定上限/下限 → 回写条款等级并调整评分
+            evaluation = risk_service.evaluate_amount_report(report)
+            # 评估改变了条款等级与总分，覆盖写回数据库，详情页/报告随之更新
+            repository.save_analysis_report(
+                file_id=s.file_id,
+                contract_type=report.get("contract_type", "未识别"),
+                overall_risk=report.get("overall_risk", "未知"),
+                risk_score=report.get("risk_score", 0),
+                clauses=report.get("clauses", []),
+            )
+            points = evaluation["points"]
+            s.context["amount_points"] = points
+            summary = (
+                f"金额评估完成：{evaluation['points_count']} 个金额点，"
+                f"{evaluation['high_count']} 项违法/畸高，"
+                f"评分 {evaluation['old_score']}→{evaluation['new_score']}"
+            )
+            severe = [p for p in points if p["severity"] in ("high", "mid")]
             pts_desc = "；".join(
-                f"「{(p.get('title') or '')[:12]}」（{level_map.get(p.get('level'), '中')}风险）"
-                for p in amount_points[:3]
-            ) or "无"
+                f"「{(p.get('title') or '')[:12]}」{p['verdict'][:40]}"
+                for p in severe[:3]
+            ) or "无违法/畸高金额点"
             fallback_reasoning = (
-                f"合同里的数字往往是最直接影响劳动者切身利益的部分，"
-                f"因此我把所有涉及违约金、赔偿金、具体金额的条款单独拎出来做金额维度评估。"
-                f"我在已识别的风险条款中按“违约金/赔偿/万/元”等关键词扫描，"
-                f"共定位到 {len(amount_points)} 个金额风险点，主要包括：{pts_desc}。"
-                f"这些金额点我会结合当地平均工资水平与法律上限判断其是否明显畸高，"
-                f"为求职者提示最需要优先谈判或拒签的数字条款。"
+                f"合同里的数字往往最直接影响劳动者切身利益，因此我对涉及金额的条款做了专项评估。"
+                f"我逐条提取了条款中的金额数字与比例，共定位 {evaluation['points_count']} 个金额点，"
+                f"并与法定上限/下限逐一比对：服务期违约金不得超过培训费、竞业限制最长 2 年、"
+                f"试用期工资不得低于 80%、试用期最长 6 个月、不得收取押金等。"
+                f"比对发现 {evaluation['high_count']} 项违法/畸高、{evaluation['mid_count']} 项低于司法标准：{pts_desc}。"
+                f"这些结论已逐条写回对应风险条款（提升风险等级并附金额评估意见），"
+                f"合同风险评分由 {evaluation['old_score']} 分调整为 {evaluation['new_score']} 分，"
+                f"总体风险等级为「{evaluation['overall_risk']}」，最终报告将按调整后的结果生成。"
             )
             facts = (
-                f"金额风险点数：{len(amount_points)}\n"
-                f"代表性金额点：{pts_desc}\n"
-                f"完整金额点标题：{[p.get('title') for p in amount_points]}"
+                f"金额点数：{evaluation['points_count']}（high {evaluation['high_count']} / mid {evaluation['mid_count']}）\n"
+                f"评分调整：{evaluation['old_score']} → {evaluation['new_score']}（+{evaluation['score_delta']}）\n"
+                f"逐点结论：\n" + "\n".join(
+                    f"- [{p['severity']}] {(p.get('title') or '')[:16]}：{p['verdict']}"
+                    + (f"（{p['basis']}）" if p["basis"] else "")
+                    for p in points[:10]
+                )
             )
             reasoning = await self._gen_step_reasoning(
                 s, "金额风险评估",
-                "从已识别风险中筛出涉及违约金/赔偿/具体金额的条款，评估数字是否畸高",
+                "提取各条款金额数字，与法定上限/下限比对，结论写回条款并调整总体风险评分",
                 facts, fallback_reasoning,
             )
             return summary, {
-                "points_count": len(amount_points),
-                "points": amount_points,
+                "points_count": evaluation["points_count"],
+                "high_count": evaluation["high_count"],
+                "mid_count": evaluation["mid_count"],
+                "old_score": evaluation["old_score"],
+                "new_score": evaluation["new_score"],
+                "overall_risk": evaluation["overall_risk"],
+                "points": points,
                 "ai_reasoning": reasoning,
             }
 
         if tool == "final_report":
             report = s.context.get("report", {})
+            amount_ev = report.get("amount_evaluation")
+            amount_txt = (
+                f"金额专项：{amount_ev['points_count']} 个金额点，"
+                f"{amount_ev['high_count']} 项违法/畸高，"
+                f"风险评分由 {amount_ev['old_score']} 调整为 {amount_ev['new_score']}"
+            ) if amount_ev else "金额专项：未执行"
             summary = (
                 f"报告生成完成：{report.get('overall_risk', '未知')} 风险，"
                 f"评分 {report.get('risk_score', 0)}"
@@ -1031,7 +1050,7 @@ class RunManager:
             fallback_reasoning = (
                 f"现在我把前面所有环节的结果汇总成一份面向求职者的可读报告。"
                 f"综合判断：本合同整体风险等级为「{report.get('overall_risk', '未知')}」，"
-                f"风险评分 {report.get('risk_score', 0)} 分。"
+                f"风险评分 {report.get('risk_score', 0)} 分（{amount_txt}）。"
                 f"我把识别到的风险条款按严重程度排序，为每条配上通俗解读、法律依据、"
                 f"修改建议和协商话术，目的是让没有法律背景的求职者也能看懂、敢谈、会谈。"
                 f"报告已生成完毕，可以作为与企业 HR 沟通或决定是否签约的参考依据。"
@@ -1040,7 +1059,8 @@ class RunManager:
                 f"合同类型：{report.get('contract_type', '未识别')}\n"
                 f"总体风险：{report.get('overall_risk', '未知')}\n"
                 f"风险评分：{report.get('risk_score', 0)}\n"
-                f"风险条款数：{len(report.get('clauses', []))}"
+                f"风险条款数：{len(report.get('clauses', []))}\n"
+                f"{amount_txt}"
             )
             reasoning = await self._gen_step_reasoning(
                 s, "生成审查报告",

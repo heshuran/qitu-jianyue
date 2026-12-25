@@ -77,6 +77,145 @@ def _fallback_overall_risk(score: int) -> str:
     return "低"
 
 
+# ---------- 金额维度专项评估（规则引擎：提取数字 → 比对法定上限/下限 → 给出结论与法条） ----------
+
+def _extract_amounts(text: str) -> List[str]:
+    """提取文本中的金额表述，如 5000元 / 2万元。"""
+    return [m.group(0).replace(" ", "") for m in re.finditer(r"\d+(?:\.\d+)?\s*(?:万|千)?\s*元", text)]
+
+
+def assess_amount_clause(title: str, text: str) -> Dict[str, Any]:
+    """对单条含金额的风险条款做法定标准比对。
+    返回 {verdict, severity(high/mid/info), basis, suggestion, amounts}。
+    只有命中明确法定规则时才下 high/mid 结论，否则给 info 提示，不夸大。
+    """
+    full = f"{title or ''} {text or ''}"
+    amounts = _extract_amounts(full)
+
+    def _v(verdict: str, severity: str, basis: str, suggestion: str) -> Dict[str, Any]:
+        return {"verdict": verdict, "severity": severity, "basis": basis,
+                "suggestion": suggestion, "amounts": amounts}
+
+    # 1. 服务期违约金超过实际培训费用（第二十二条）
+    m = re.search(r"培训费(?:用)?的\s*(\d+(?:\.\d+)?)\s*倍", full)
+    if m and float(m.group(1)) > 1:
+        return _v(
+            f"服务期违约金定为培训费的 {m.group(1)} 倍，超出实际培训费用的部分无效",
+            "high", "《劳动合同法》第二十二条",
+            "违约金最多按实际培训费用主张，且应按服务期已履行比例折算扣减",
+        )
+
+    # 2. 竞业限制期限超过 2 年（第二十四条）
+    if "竞业" in full:
+        m = re.search(r"(\d+)\s*年", full)
+        if m and int(m.group(1)) > 2:
+            return _v(
+                f"竞业限制期限约定 {m.group(1)} 年，法定最长 2 年，超过部分无效",
+                "high", "《劳动合同法》第二十四条",
+                "将竞业限制期限压缩至 2 年以内，并同步约定补偿标准",
+            )
+        # 3. 竞业限制补偿低于月均工资 30%（司法解释（一）第三十六条）
+        if "补偿" in full:
+            m = re.search(r"(\d+(?:\.\d+)?)\s*%", full)
+            if m and float(m.group(1)) < 30:
+                return _v(
+                    f"竞业限制补偿仅为月均工资的 {m.group(1)}%，低于 30% 的司法标准，可要求补足",
+                    "mid", "《最高人民法院关于审理劳动争议案件适用法律若干问题的解释（一）》第三十六条",
+                    "要求按离职前十二个月平均工资的 30% 支付，且不低于当地最低工资标准",
+                )
+
+    # 4. 试用期工资低于转正工资 80%（第二十条）
+    if "试用期" in full and "工资" in full:
+        m = re.search(r"(\d+(?:\.\d+)?)\s*%", full)
+        if m and float(m.group(1)) < 80:
+            return _v(
+                f"试用期工资仅为约定工资的 {m.group(1)}%，低于 80% 的法定下限",
+                "high", "《劳动合同法》第二十条",
+                "试用期工资至少按转正工资 80% 发放，且不得低于当地最低工资标准",
+            )
+
+    # 5. 试用期超过 6 个月法定上限（第十九条）
+    if "试用期" in full:
+        m = re.search(r"试用期[^。；]{0,12}?(\d+)\s*个?月", full)
+        if m and int(m.group(1)) > 6:
+            return _v(
+                f"试用期约定 {m.group(1)} 个月，超过 6 个月的法定上限",
+                "high", "《劳动合同法》第十九条",
+                "任何劳动合同期限下试用期均不得超过 6 个月，需重新约定",
+            )
+
+    # 6. 以押金/保证金名义向劳动者收费（第九条）
+    if ("押金" in full or "保证金" in full) and amounts:
+        return _v(
+            f"要求劳动者缴纳{'/'.join(amounts)}作为押金/保证金，属违法收取财物，应全额退还",
+            "high", "《劳动合同法》第九条",
+            "拒绝缴纳；已缴纳的可要求退还，向劳动监察部门投诉可责令退还并处罚款",
+        )
+
+    # 7. 服务期与竞业限制之外约定劳动者违约金（第二十五条）
+    if "违约金" in full and "竞业" not in full and "培训" not in full and "服务期" not in full:
+        return _v(
+            "除服务期与竞业限制两种法定情形外，不得约定由劳动者承担违约金，该约定无效",
+            "high", "《劳动合同法》第二十五条",
+            "要求删除该违约金条款；因此主张违约金的可依法抗辩其无效",
+        )
+
+    if amounts:
+        return _v(
+            f"提取到金额 {'、'.join(amounts)}；该类金额现行法未设统一上限/下限，未发现违反法定标准的情形",
+            "info", "",
+            "签约前核对金额数字、计算方式与支付时间是否写清",
+        )
+    return _v("未提取到具体金额数字，金额维度无新增结论", "info", "", "")
+
+
+def evaluate_amount_report(report: Dict[str, Any]) -> Dict[str, Any]:
+    """对报告做金额专项评估：逐点给结论，严重结论回写条款并上调风险评分。
+    直接修改 report（clauses 的 risk_level / amount_assessment、risk_score、overall_risk），
+    返回评估摘要 {points, high_count, mid_count, old_score, new_score, score_delta, ...}。
+    """
+    clauses = report.get("clauses", [])
+    points: List[Dict[str, Any]] = []
+    for c in clauses:
+        txt = (c.get("original_text") or "") + (c.get("title") or "")
+        if not any(kw in txt for kw in ("违约金", "赔偿", "万", "元", "押金", "保证金", "%", "竞业", "试用期")):
+            continue
+        a = assess_amount_clause(c.get("title"), c.get("original_text") or "")
+        points.append({
+            "clause_id": c.get("id"),
+            "title": c.get("title"),
+            "level": c.get("risk_level"),
+            "original_text": c.get("original_text"),
+            **a,
+        })
+        if a["severity"] in ("high", "mid"):
+            c["amount_assessment"] = {
+                "verdict": a["verdict"], "basis": a["basis"],
+                "suggestion": a["suggestion"], "amounts": a["amounts"],
+            }
+            if a["severity"] == "high":
+                c["risk_level"] = "high"
+            elif c.get("risk_level") == "low":
+                c["risk_level"] = "mid"
+
+    high_n = sum(1 for p in points if p["severity"] == "high")
+    mid_n = sum(1 for p in points if p["severity"] == "mid")
+    old_score = int(report.get("risk_score") or 0)
+    delta = max(0, min(100 - old_score, 8 * high_n + 3 * mid_n))
+    new_score = old_score + delta
+    report["risk_score"] = new_score
+    if new_score != old_score:
+        report["overall_risk"] = _fallback_overall_risk(new_score)
+    evaluation = {
+        "points": points, "points_count": len(points),
+        "high_count": high_n, "mid_count": mid_n,
+        "old_score": old_score, "new_score": new_score, "score_delta": delta,
+        "overall_risk": report.get("overall_risk"),
+    }
+    report["amount_evaluation"] = evaluation
+    return evaluation
+
+
 def _normalize_clause(clause: Dict[str, Any], fallback_id: int) -> Dict[str, Any]:
     """补全条款字段，保证前端渲染不缺字段。"""
     clause.setdefault("id", fallback_id)
