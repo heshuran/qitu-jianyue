@@ -4,7 +4,7 @@
  *  - 刷新恢复：URL ?run_id=xxx 自动从 SQLite 恢复现场
  *  - SSE 断线重连带 from_seq 增量补齐
  *  - 工具卡片：重试/跳过/查看原始输出
- *  - 审批卡片：修改参数后批准（占位 UI）
+ *  - 审批卡片：批准继续 / 拒绝跳过（附用途说明，无参数编辑）
  *  - 右侧检查器：成本统计区 + 记忆区（3 类区分 + 删除）
  *  - 不暴露思维链，只展示摘要
  */
@@ -2242,14 +2242,12 @@
               <div class="approval-scope">scope: ${escapeHtml(evt.scope || '')} · step: ${escapeHtml(evt.step_id || '')}</div>
             </div>
           </div>
-          <div class="approval-actions">
-            <button class="ac-btn ac-btn-primary" data-approval-act="approved" data-approval-id="${escapeHtml(evt.approval_id)}"><i data-lucide="check"></i>批准</button>
-            <button class="ac-btn" data-approval-act="modify" data-approval-id="${escapeHtml(evt.approval_id)}"><i data-lucide="edit"></i>修改后批准</button>
-            <button class="ac-btn" data-approval-act="rejected" data-approval-id="${escapeHtml(evt.approval_id)}"><i data-lucide="x"></i>拒绝</button>
+          <div class="approval-hint" style="margin-top:8px;font-size:12px;color:#64748b;line-height:1.7;">
+            这里不是审批钱，也无需填写任何金额。「批准」= 继续执行本步骤（把违约金、赔偿金等金额条款单独评估，额外调用一次大模型）；「拒绝」= 跳过本步骤，不影响最终审查报告。
           </div>
-          <div class="approval-modify" style="display:none;">
-            <textarea class="approval-modify-input" placeholder="暂未实现参数编辑，点击下方确认即视为批准…"></textarea>
-            <button class="ac-btn ac-btn-sm ac-btn-primary" data-approval-act="approved" data-approval-id="${escapeHtml(evt.approval_id)}"><i data-lucide="check"></i>确认修改并批准</button>
+          <div class="approval-actions">
+            <button class="ac-btn ac-btn-primary" data-approval-act="approved" data-approval-id="${escapeHtml(evt.approval_id)}"><i data-lucide="check"></i>批准（继续评估）</button>
+            <button class="ac-btn" data-approval-act="rejected" data-approval-id="${escapeHtml(evt.approval_id)}"><i data-lucide="x"></i>跳过此步</button>
           </div>
           <div class="approval-decision" style="display:none;"></div>
         </div>`;
@@ -2262,12 +2260,6 @@
           btn.addEventListener('click', () => {
             const decision = btn.dataset.approvalAct;
             const aid = btn.dataset.approvalId;
-            if (decision === 'modify') {
-              // 显示修改框
-              const modify = card.querySelector('.approval-modify');
-              if (modify) modify.style.display = 'block';
-              return;
-            }
             // 提交后立即禁用所有审批按钮，防止重复提交 + 避免切换 Run 时的 ERR_ABORTED 噪音
             card.querySelectorAll('[data-approval-act]').forEach((b) => {
               b.disabled = true;
