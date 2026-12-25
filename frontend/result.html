@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8">
@@ -182,7 +182,7 @@
 
     async function loadReport() {
       try {
-        const res = await fetch(`/api/report/${currentFileId}`);
+        const res = await fetch(`/pact-api/report/${currentFileId}`);
         if (!res.ok) {
           if (res.status === 404) {
             throw new Error('该合同尚未分析，请重新上传并分析');
@@ -367,7 +367,7 @@
 
       try {
         const token = localStorage.getItem('qitujianyue_token');
-        const res = await fetch('/api/ask', {
+        const res = await fetch('/pact-api/ask', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': 'Bearer ' + token } : {}) },
           body: JSON.stringify({ file_id: currentFileId, question }),
@@ -427,10 +427,7 @@
       // 模型偶尔把换行写成字面量 "\n"（反斜杠+n），先还原成真实换行再渲染
       let s = String(answer);
       // 处理双重转义 \\n → 先还原双斜杠，再还原单斜杠
-      s = s.replace(/\\\\n/g, '\n').replace(/\\n/g, '\n').replace(/\\\\r/g, '\r').replace(/\\r/g, '\r').replace(/\\t/g, '\t');
-      // 兜底：清除未被还原的孤立转义序列（如 \n 被防 XSS 转义后的残留）
-      s = s.replace(/(?<!\\)\\(?=[^\\nrtbfav])/g, '');
-
+      s = s.replace(/\\\\n/g, '\n').replace(/\\n/g, '\n').replace(/\\r/g, '\r');
       let html = escapeHtml(s);
       // 代码块围栏（``` 或 ```lang）直接去掉围栏线
       html = html.replace(/```[^\n]*\n?/g, '');
@@ -462,7 +459,7 @@
     async function loadAskHistory() {
       try {
         const token = localStorage.getItem('qitujianyue_token');
-        const res = await fetch(`/api/ask/history/${currentFileId}`, {
+        const res = await fetch(`/pact-api/ask/history/${currentFileId}`, {
           headers: { ...(token ? { 'Authorization': 'Bearer ' + token } : {}) },
         });
         if (!res.ok) return;
@@ -488,7 +485,7 @@
     // ============ AOS 初始化 ============
     if (window.AOS) { AOS.init({ duration: 700, easing: 'ease-out-cubic', once: true, offset: 80 }); }
   </script>
-  <script src="nav.js"></script>
+  <script src="nav.js?v=10"></script>
   <script>
     // 侧栏 = 功能中心层级菜单：本页功能自动展开小分支，其余功能仅显示入口
     // 风险条款清单下的三个分支 → 跳转到条款详情页对应 Tab（复用最近查看的条款）
@@ -515,7 +512,7 @@
       };
     })();
   </script>
-  <script src="sidebar.js?v=9"></script>
+  <script src="sidebar.js?v=10"></script>
   <script>LucideIcon.init();</script>
 </body>
 </html>

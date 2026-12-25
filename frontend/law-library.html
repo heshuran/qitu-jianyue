@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8">
@@ -111,7 +111,7 @@
     </div>
   </div>
 
-  <script src="law-data.js?v=1"></script>
+  <script src="law-data.js?v=2"></script>
   <script>
     // 精选法条（带通俗解读和风险场景标签，排在前面）
     const HANDPICKED = [
@@ -186,14 +186,14 @@
         hot: false,
       },
       {
-        id: 11, title: "最高人民法院关于审理劳动争议案件适用法律若干问题的解释（一）", category: "司法解释",
+        id: 11, title: "最高人民法院关于审理劳动争议案件适用法律若干问题的解释（一）", category: "最高人民法院劳动争议司法解释",
         content: "劳动者与用人单位之间发生的下列纠纷，属于劳动争议，当事人不服劳动争议仲裁委员会作出的裁决，依法向人民法院起诉的，人民法院应当受理：（一）劳动者与用人单位在履行劳动合同过程中发生的纠纷；（二）劳动者与用人单位之间没有订立书面劳动合同，但已形成劳动关系后发生的纠纷...",
         explain: "劳动争议需先经劳动仲裁，对仲裁裁决不服的才能向法院起诉。仲裁时效为一年。",
         scenes: [{ label: "劳动仲裁", risk: "mid" }, { label: "诉讼程序", risk: "low" }],
         hot: false,
       },
       {
-        id: 12, title: "工资支付暂行规定", category: "地方规定",
+        id: 12, title: "工资支付暂行规定", category: "工资支付暂行规定",
         content: "用人单位应将工资支付给劳动者本人。用人单位必须书面记录支付劳动者工资的数额、时间、领取者的姓名以及签字，并保存两年以上备查。",
         explain: "用人单位应保存工资支付记录两年以上。劳动者有权要求查阅工资支付记录。",
         scenes: [{ label: "工资记录", risk: "low" }, { label: "拖欠工资", risk: "high" }],
@@ -212,21 +212,24 @@
     let currentCat = 'all';
     let currentSearch = '';
 
-    // 分类定义（供筛选栏与 URL 参数映射使用）
+    // 分类定义（顺序即筛选栏与侧边栏的展示顺序）
     const CATEGORIES = [
       { key: 'all', label: '全部法条' },
-      { key: '劳动合同法', label: '劳动合同法' },
-      { key: '劳动法', label: '劳动法' },
-      { key: '劳动合同法实施条例', label: '实施条例' },
-      { key: '社会保险法', label: '社会保险法' },
-      { key: '劳动争议调解仲裁法', label: '仲裁法' },
-      { key: '司法解释', label: '司法解释' },
-      { key: '工资支付暂行规定', label: '工资支付规定' },
-      { key: '职工带薪年休假条例', label: '年休假条例' },
-      { key: '女职工劳动保护特别规定', label: '女职工保护' },
       { key: '民法典', label: '民法典' },
-      { key: '地方规定', label: '地方规定' },
+      { key: '劳动法', label: '劳动法' },
+      { key: '劳动合同法', label: '劳动合同法' },
+      { key: '社会保险法', label: '社会保险法' },
+      { key: '劳动争议调解仲裁法', label: '劳动争议调解仲裁法' },
+      { key: '劳动合同法实施条例', label: '劳动合同法实施条例' },
+      { key: '职工带薪年休假条例', label: '职工带薪年休假条例' },
+      { key: '工资支付暂行规定', label: '工资支付暂行规定' },
+      { key: '女职工劳动保护特别规定', label: '女职工劳动保护特别规定' },
+      { key: '最高人民法院劳动争议司法解释', label: '最高人民法院劳动争议司法解释' },
     ];
+
+    // 列表分批渲染：法条库 1700+ 条，一次性渲染会卡顿
+    const PAGE_SIZE = 60;
+    let shownCount = PAGE_SIZE;
 
     function renderList() {
       let filtered = LAWS;
@@ -253,7 +256,8 @@
       }
       noResult.classList.add('hidden');
 
-      list.innerHTML = filtered.map(law => {
+      const visible = filtered.slice(0, shownCount);
+      const cards = visible.map(law => {
         const sceneTags = law.scenes.map(s => {
           const cls = s.risk === 'high' ? 'tag-risk-high' : s.risk === 'mid' ? 'tag-risk-mid' : 'tag-risk-low';
           return `<span class="text-xs px-2 py-0.5 rounded-full ${cls}">${s.label}</span>`;
@@ -268,6 +272,21 @@
             <div class="flex flex-wrap gap-1.5 mt-3">${sceneTags}</div>
           </div>`;
       }).join('');
+
+      const rest = filtered.length - visible.length;
+      const footer = rest > 0
+        ? `<div class="pt-4 text-center">
+             <p class="text-xs text-gray-400 mb-3">共 ${filtered.length} 条，已显示 ${visible.length} 条</p>
+             <button onclick="loadMore()" class="px-6 py-2 text-sm text-primary bg-primary/5 hover:bg-primary/10 rounded-full transition">加载更多（还有 ${rest} 条）</button>
+           </div>`
+        : `<p class="pt-4 pb-2 text-center text-xs text-gray-400">共 ${filtered.length} 条</p>`;
+
+      list.innerHTML = cards + footer;
+    }
+
+    function loadMore() {
+      shownCount += PAGE_SIZE;
+      renderList();
     }
 
     function renderHot() {
@@ -316,17 +335,25 @@
       if (e.target === e.currentTarget) closeDetail();
     });
 
+    // 各分类条数（用于筛选栏角标，体现法条库总量）
+    const CAT_COUNT = LAWS.reduce((m, l) => {
+      m[l.category] = (m[l.category] || 0) + 1;
+      return m;
+    }, {});
+
     // 分类切换：渲染筛选标签栏并绑定点击
     function renderCategoryBar() {
       const bar = document.getElementById('categoryBar');
       if (!bar) return;
       bar.innerHTML = CATEGORIES.map(c => {
         const active = currentCat === c.key ? 'active' : '';
-        return `<button class="cat-item ${active}" data-cat="${c.key}">${c.label}</button>`;
+        const n = c.key === 'all' ? LAWS.length : (CAT_COUNT[c.key] || 0);
+        return `<button class="cat-item ${active}" data-cat="${c.key}">${c.label}<span style="opacity:.55;margin-left:6px;font-size:11px;">${n}</span></button>`;
       }).join('');
       bar.querySelectorAll('.cat-item').forEach(item => {
         item.addEventListener('click', () => {
           currentCat = item.dataset.cat;
+          shownCount = PAGE_SIZE;
           renderCategoryBar();
           renderList();
           // 同步 URL 参数（不刷新页面）
@@ -344,6 +371,7 @@
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => {
         currentSearch = e.target.value.trim();
+        shownCount = PAGE_SIZE;
         renderList();
       }, 200);
     });
@@ -353,7 +381,7 @@
     const catParam = params.get('cat');
     if (catParam) {
       // 兼容旧短名映射
-      const aliasMap = { risk: '劳动合同法', case: '司法解释', term: '民法典' };
+      const aliasMap = { risk: '劳动合同法', case: '最高人民法院劳动争议司法解释', term: '民法典', '司法解释': '最高人民法院劳动争议司法解释' };
       const targetCat = aliasMap[catParam] || catParam;
       const valid = CATEGORIES.find(c => c.key === targetCat);
       if (valid) currentCat = targetCat;
@@ -367,35 +395,41 @@
     // 仅更新法条列表内容和分类筛选栏（侧边栏保持不动）
     window.__SIDEBAR_NAV__ = function (url) {
       const cat = url.searchParams.get('cat');
-      const aliasMap = { risk: '劳动合同法', case: '司法解释', term: '民法典' };
+      const aliasMap = { risk: '劳动合同法', case: '最高人民法院劳动争议司法解释', term: '民法典', '司法解释': '最高人民法院劳动争议司法解释' };
       currentCat = cat ? (aliasMap[cat] || cat) : 'all';
       const valid = CATEGORIES.find(c => c.key === currentCat);
       if (!valid) currentCat = 'all';
+      shownCount = PAGE_SIZE;
       renderCategoryBar();
       renderList();
       renderHot();
     };
   </script>
-  <script src="nav.js"></script>
+  <script src="nav.js?v=10"></script>
   <script>
     // 根据 URL cat 参数动态设置侧边栏 active 状态
     const _sidebarCat = new URLSearchParams(location.search).get('cat') || 'all';
-    const _aliasMap = { risk: '劳动合同法', case: '司法解释', term: '民法典' };
+    const _aliasMap = { risk: '劳动合同法', case: '最高人民法院劳动争议司法解释', term: '民法典', '司法解释': '最高人民法院劳动争议司法解释' };
     const _activeCat = _aliasMap[_sidebarCat] || _sidebarCat;
     window.__SIDEBAR_CONFIG__ = {
       title: '法律知识库',
       subtitle: '法条查询与解读',
       items: [
         { label: '全部法条', href: 'law-library.html', icon: 'list', active: _activeCat === 'all' },
-        { label: '劳动合同法', href: 'law-library.html?cat=劳动合同法', icon: 'book', active: _activeCat === '劳动合同法' },
         { label: '民法典', href: 'law-library.html?cat=民法典', icon: 'book', active: _activeCat === '民法典' },
+        { label: '劳动法', href: 'law-library.html?cat=劳动法', icon: 'book', active: _activeCat === '劳动法' },
+        { label: '劳动合同法', href: 'law-library.html?cat=劳动合同法', icon: 'book', active: _activeCat === '劳动合同法' },
         { label: '社会保险法', href: 'law-library.html?cat=社会保险法', icon: 'shield', active: _activeCat === '社会保险法' },
-        { label: '司法解释', href: 'law-library.html?cat=司法解释', icon: 'scale', active: _activeCat === '司法解释' },
-        { label: '地方规定', href: 'law-library.html?cat=地方规定', icon: 'info', active: _activeCat === '地方规定' },
+        { label: '劳动争议调解仲裁法', href: 'law-library.html?cat=劳动争议调解仲裁法', icon: 'scale', active: _activeCat === '劳动争议调解仲裁法' },
+        { label: '劳动合同法实施条例', href: 'law-library.html?cat=劳动合同法实施条例', icon: 'doc', active: _activeCat === '劳动合同法实施条例' },
+        { label: '职工带薪年休假条例', href: 'law-library.html?cat=职工带薪年休假条例', icon: 'doc', active: _activeCat === '职工带薪年休假条例' },
+        { label: '工资支付暂行规定', href: 'law-library.html?cat=工资支付暂行规定', icon: 'doc', active: _activeCat === '工资支付暂行规定' },
+        { label: '女职工劳动保护特别规定', href: 'law-library.html?cat=女职工劳动保护特别规定', icon: 'shield', active: _activeCat === '女职工劳动保护特别规定' },
+        { label: '最高人民法院劳动争议司法解释', href: 'law-library.html?cat=最高人民法院劳动争议司法解释', icon: 'scale', active: _activeCat === '最高人民法院劳动争议司法解释' },
       ]
     };
   </script>
-  <script src="sidebar.js"></script>
+  <script src="sidebar.js?v=10"></script>
   <script>LucideIcon.init(); if (window.AOS) { AOS.init({ duration: 700, easing: 'ease-out-cubic', once: true, offset: 80 }); }</script>
 </body>
 </html>

@@ -92,15 +92,15 @@
         </div>`;
         if (window.LucideIcon) LucideIcon.refresh();
       };
-      // 头像（不调 /api/auth/me，避免 fetch 中止报错）
+      // 头像（不调 /pact-api/auth/me，避免 fetch 中止报错）
       const _ab = document.getElementById('avatarBox');
       if (_ab && username) _ab.textContent = username.charAt(0).toUpperCase();
       if (!token) { showLoginTip('请先登录后查看审查历史'); return; }
-      // 直接加载历史，/api/user/history 401 时由 loadHistory 内部降级提示
+      // 直接加载历史，/pact-api/user/history 401 时由 loadHistory 内部降级提示
       loadHistory();
       bindFilter();
       const _lb = document.getElementById('logoutBtn'); if (_lb) _lb.addEventListener('click', async () => {
-        try { await fetch('/api/auth/logout', { method: 'POST', headers: authHeader() }); } catch (e) {}
+        try { await fetch('/pact-api/auth/logout', { method: 'POST', headers: authHeader() }); } catch (e) {}
         localStorage.removeItem(TOKEN_KEY);
         window.location.href = 'login.html';
       });
@@ -109,7 +109,7 @@
     async function loadHistory() {
       const box = document.getElementById('historyBox');
       try {
-        const r = await fetch('/api/user/history', { headers: authHeader() });
+        const r = await fetch('/pact-api/user/history', { headers: authHeader() });
         if (r.status === 401) {
           box.innerHTML = `<div class="text-center py-16">
             <i data-lucide="lock" class="w-10 h-10 text-gray-300 mx-auto mb-3"></i>
@@ -202,7 +202,7 @@
       btn.innerHTML = '删除中...';
 
       try {
-        const r = await fetch(`/api/user/history/${fileId}`, {
+        const r = await fetch(`/pact-api/user/history/${fileId}`, {
           method: 'DELETE',
           headers: authHeader(),
         });
@@ -236,7 +236,7 @@
     }
   </script>
 
-  <script src="nav.js?v=9"></script>
+  <script src="nav.js?v=10"></script>
   <script>
 window.__SIDEBAR_CONFIG__ = {
   title: '工作台',
@@ -248,7 +248,7 @@ window.__SIDEBAR_CONFIG__ = {
   ]
 };
   </script>
-  <script src="sidebar.js?v=9"></script>
+  <script src="sidebar.js?v=10"></script>
   <script>LucideIcon.init();</script>
 </body>
 </html>

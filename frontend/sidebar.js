@@ -1,4 +1,4 @@
-/* 启途鉴约 · 通用侧边栏组件 v5
+﻿/* 启途鉴约 · 通用侧边栏组件 v5
  * 全列布局：侧边栏占满左侧高度（sticky + calc(100vh - nav)）
  * 高亮规则：同一时刻只有一项灰底高亮（sb-active）；点击谁谁高亮，未点击项保持原样
  * 锚点项（#xxx）：点击平滑滚动到对应栏目并高亮
@@ -72,7 +72,7 @@
     const token = localStorage.getItem(TOKEN_KEY);
     if (!token) return [];
     try {
-      const res = await fetch('/api/user/history', {
+      const res = await fetch('/pact-api/user/history', {
         headers: { 'Authorization': 'Bearer ' + token },
       });
       if (!res.ok) return [];
@@ -417,7 +417,7 @@
   // 规则：同一时刻仅一项灰底高亮（sb-active）
   function updateSidebarActiveState(config, url) {
     const cat = url.searchParams.get('cat') || 'all';
-    const aliasMap = { risk: '劳动合同法', case: '司法解释', term: '民法典' };
+    const aliasMap = { risk: '劳动合同法', case: '最高人民法院劳动争议司法解释', term: '民法典', '司法解释': '最高人民法院劳动争议司法解释' };
     const activeCat = aliasMap[cat] || cat;
     let matched = null;
     document.querySelectorAll('.sb-item').forEach(el => {

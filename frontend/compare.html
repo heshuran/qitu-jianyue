@@ -164,7 +164,7 @@
       }
 
       try {
-        const r = await fetch('/api/user/history', { headers: authHeader() });
+        const r = await fetch('/pact-api/user/history', { headers: authHeader() });
         if (!r.ok) throw new Error();
         const data = await r.json();
         const items = (data.items || []).filter(it => it.overall_risk); // 仅已分析的
@@ -252,7 +252,7 @@
       modal.classList.add('flex');
 
       try {
-        const res = await fetch('/api/compare', {
+        const res = await fetch('/pact-api/compare', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ file_ids: Array.from(selectedIds) }),
@@ -365,7 +365,7 @@
     }
   </script>
 
-  <script src="nav.js"></script>
+  <script src="nav.js?v=10"></script>
   <script>
 window.__SIDEBAR_CONFIG__ = {
   title: '功能中心',
@@ -379,7 +379,7 @@ window.__SIDEBAR_CONFIG__ = {
   ]
 };
   </script>
-  <script src="sidebar.js?v=9"></script>
+  <script src="sidebar.js?v=10"></script>
   <script>LucideIcon.init();</script>
 </body>
 </html>

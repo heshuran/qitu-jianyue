@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8">
@@ -610,7 +610,7 @@
       btn.disabled = true;
       btn.textContent = '发送中...';
       try {
-        const res = await fetch('/api/auth/send-code', {
+        const res = await fetch('/pact-api/auth/send-code', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: email.trim(), purpose }),
@@ -726,7 +726,7 @@
     async function showOnboarding(username, token) {
       // 检查是否已完善个人资料：有资料 → 工作台，无资料 → 引导页
       try {
-        const res = await fetch('/api/user/profile', {
+        const res = await fetch('/pact-api/user/profile', {
           headers: { 'Authorization': 'Bearer ' + token },
         });
         if (res.ok) {
@@ -758,7 +758,7 @@
         return;
       }
       try {
-        const res = await fetch('/api/auth/login', {
+        const res = await fetch('/pact-api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username, password }),
@@ -812,7 +812,7 @@
         return;
       }
       try {
-        const res = await fetch('/api/auth/register', {
+        const res = await fetch('/pact-api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username, email, code, password }),
@@ -856,7 +856,7 @@
         return;
       }
       try {
-        const res = await fetch('/api/auth/reset-password', {
+        const res = await fetch('/pact-api/auth/reset-password', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, code, new_password }),

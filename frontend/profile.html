@@ -545,7 +545,7 @@
       const token = localStorage.getItem(TOKEN_KEY);
       if (token) {
         try {
-          const res = await fetch('/api/user/profile', {
+          const res = await fetch('/pact-api/user/profile', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
             body: JSON.stringify(profile),
@@ -617,7 +617,7 @@
       const list = document.getElementById('reportsList');
       const token = localStorage.getItem(TOKEN_KEY);
       try {
-        const r = await fetch('/api/user/history', { headers: { 'Authorization': 'Bearer ' + token } });
+        const r = await fetch('/pact-api/user/history', { headers: { 'Authorization': 'Bearer ' + token } });
         const data = await r.json();
         const items = data.items || [];
         if (items.length === 0) { list.innerHTML = '<div class="text-center text-sm text-gray-400 py-12">暂无审查报告，<a href="upload.html" class="text-primary underline">去审查一份合同</a></div>'; return; }
@@ -649,7 +649,7 @@
       const token = localStorage.getItem(TOKEN_KEY);
       if (token) {
         try {
-          await fetch('/api/user/prefs', {
+          await fetch('/pact-api/user/prefs', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
             body: JSON.stringify({ riskLevel: prefs.riskLevel, contractType: prefs.contractType }),
@@ -727,7 +727,7 @@
       const token = localStorage.getItem(TOKEN_KEY);
       if (!token) return;
       try {
-        const res = await fetch('/api/user/profile', {
+        const res = await fetch('/pact-api/user/profile', {
           headers: { 'Authorization': 'Bearer ' + token },
         });
         if (!res.ok) return;
@@ -759,7 +759,7 @@
       } catch (e) { /* 网络失败不影响本地使用 */ }
     })();
   </script>
-  <script src="nav.js"></script>
+  <script src="nav.js?v=10"></script>
   <script>LucideIcon.init();</script>
 </body>
 </html>

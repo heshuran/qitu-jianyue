@@ -17,8 +17,6 @@ data/chroma/
 uploads/
 backend/llm_cache/
 
-# Gitee 上传排除
-.deps/
-.idea/
+# 运行日志
 server.log
 server.err

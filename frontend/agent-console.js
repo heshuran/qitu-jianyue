@@ -1,4 +1,4 @@
-/* 启途鉴约 · Agent 控制台 v2
+﻿/* 启途鉴约 · Agent 控制台 v2
  * 三栏 + 顶栏 + 底栏布局，SSE 订阅 Run 事件流
  * 第二阶段新增：
  *  - 刷新恢复：URL ?run_id=xxx 自动从 SQLite 恢复现场
@@ -106,10 +106,7 @@
     if (text == null) return '';
     // 模型偶尔会把换行写成字面量 "\n"（反斜杠+n），先统一还原成真实换行
     let s = String(text);
-    s = s.replace(/\\\\n/g, '\n').replace(/\\n/g, '\n').replace(/\\\\r/g, '\r').replace(/\\r/g, '\r').replace(/\\t/g, '\t');
-    // 兜底：清除未被还原的孤立转义序列
-    s = s.replace(/(?<!\\)\\(?=[^\\nrtbfav])/g, '');
-
+    s = s.replace(/\\\\n/g, '\n').replace(/\\n/g, '\n').replace(/\\r/g, '\r');
     let html = escapeHtml(s);
     html = html.replace(/```[^\n]*\n?/g, '');                       // 去代码围栏 ```
     html = html.replace(/`([^`\n]+?)`/g, '<code style="background:color-mix(in srgb, var(--ac-primary) 12%, transparent);padding:1px 5px;border-radius:4px;font-size:12px;">$1</code>');
@@ -283,7 +280,7 @@
     renderCompareSidebar(keyword = '') {
       const listEl = document.getElementById('acHistoryList');
       if (!listEl) return;
-      fetch('/api/agent/runs/history?limit=100', { headers: authHeader() })
+      fetch('/pact-api/agent/runs/history?limit=100', { headers: authHeader() })
         .then((r) => r.json())
         .then((data) => {
           const items = (data.items || []).filter((it) => it.status === 'completed');
@@ -354,7 +351,7 @@
       const runIds = Array.from(this.compareSelected);
       const main = document.getElementById('acMain');
       if (main) main.innerHTML = '<div class="console-empty"><div class="empty-upload"><h2>对比生成中…</h2><p class="sub">正在汇总 ' + runIds.length + ' 份 Run 的审查结果</p></div></div>';
-      fetch('/api/agent/runs/compare', {
+      fetch('/pact-api/agent/runs/compare', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ run_ids: runIds }),
@@ -470,7 +467,7 @@
       const main = document.getElementById('acMain');
       if (!main) return;
       main.innerHTML = '<div class="console-empty"><div class="empty-upload"><h2>加载报告中…</h2></div></div>';
-      fetch('/api/agent/reports?limit=100')
+      fetch('/pact-api/agent/reports?limit=100')
         .then((r) => {
           if (!r.ok) throw new Error('加载失败');
           return r.json();
@@ -598,7 +595,7 @@
       if (!listEl) return;
       // 阶段6：骨架屏占位，避免空白
       listEl.innerHTML = this.skeletonRows(4);
-      fetch('/api/agent/runs/history?limit=50', { headers: authHeader() })
+      fetch('/pact-api/agent/runs/history?limit=50', { headers: authHeader() })
         .then((r) => r.json())
         .then((data) => {
           this.historyList = data.items || [];
@@ -716,7 +713,7 @@
         return;
       }
       // 二次确认：执行删除
-      fetch('/api/agent/runs/' + encodeURIComponent(runId), { method: 'DELETE' })
+      fetch('/pact-api/agent/runs/' + encodeURIComponent(runId), { method: 'DELETE' })
         .then((r) => {
           if (!r.ok) throw new Error('删除失败');
           // 若删的是当前 Run，切到空状态
@@ -734,7 +731,7 @@
     // 基于此合同重新审查（克隆为新 Run）
     cloneRun(runId) {
       if (!runId) return;
-      fetch('/api/agent/runs/' + encodeURIComponent(runId) + '/clone', { method: 'POST' })
+      fetch('/pact-api/agent/runs/' + encodeURIComponent(runId) + '/clone', { method: 'POST' })
         .then((r) => r.json())
         .then((data) => {
           if (!data.run_id) throw new Error('未返回 run_id');
@@ -897,7 +894,7 @@
       try {
         const fd = new FormData();
         fd.append('file', file);
-        const r = await fetch('/api/upload', {
+        const r = await fetch('/pact-api/upload', {
           method: 'POST',
           headers: authHeader(),
           body: fd,
@@ -912,7 +909,7 @@
 
     async createRun(fileId) {
       try {
-        const r = await fetch('/api/agent/runs', {
+        const r = await fetch('/pact-api/agent/runs', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...authHeader() },
           body: JSON.stringify({ file_id: fileId }),
@@ -942,7 +939,7 @@
       const root = document.getElementById('acMain') || document.getElementById('agentConsole');
       root.innerHTML = `<div class="console-empty"><div class="empty-upload"><h2>恢复中…</h2><p class="sub">从历史记录加载 Run ${escapeHtml(runId)}</p></div></div>`;
       try {
-        const r = await fetch('/api/agent/runs/' + encodeURIComponent(runId));
+        const r = await fetch('/pact-api/agent/runs/' + encodeURIComponent(runId));
         if (!r.ok) {
           this.showEmpty();
           this.appendSystemGlobal('Run 不存在：' + runId);
@@ -1002,7 +999,7 @@
     // 终态 Run：从 /events/history 拉取已持久化事件并同步重放到时间线
     // 与 startReplay 不同：这是"恢复现场"，一次性同步渲染，不带动画/进度条
     replayTerminalEvents(runId) {
-      fetch(`/api/agent/runs/${encodeURIComponent(runId)}/events/history`)
+      fetch(`/pact-api/agent/runs/${encodeURIComponent(runId)}/events/history`)
         .then((r) => r.json())
         .then((data) => {
           // 若用户已切换到其他 Run，丢弃结果
@@ -1033,7 +1030,7 @@
     // ============ SSE 订阅 ============
     subscribeSSE(runId, fromSeq) {
       this.stopSSE();
-      const url = `/api/agent/runs/${encodeURIComponent(runId)}/events?from_seq=${fromSeq || 0}`;
+      const url = `/pact-api/agent/runs/${encodeURIComponent(runId)}/events?from_seq=${fromSeq || 0}`;
       const es = new EventSource(url);
       this.sse = es;
       es.onmessage = (e) => {
@@ -1379,7 +1376,7 @@
         btn.addEventListener('click', () => {
           const action = btn.dataset.ctl;
           if (!this.runId) return;
-          fetch('/api/agent/runs/' + this.runId + '/control', {
+          fetch('/pact-api/agent/runs/' + this.runId + '/control', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ action }),
@@ -1405,7 +1402,7 @@
       const timeline = document.getElementById('acTimeline');
       if (!timeline) return;
       // 拉取全部历史事件
-      fetch(`/api/agent/runs/${encodeURIComponent(this.runId)}/events/history`)
+      fetch(`/pact-api/agent/runs/${encodeURIComponent(this.runId)}/events/history`)
         .then((r) => r.json())
         .then((data) => {
           const events = (data.items || []).filter((e) => e.type !== 'heartbeat');
@@ -1635,7 +1632,7 @@
           '<div class="tl-message agent-msg ask-thinking"><span class="thinking-text">正在思考中</span><span class="thinking-dots"><i></i><i></i><i></i></span></div>',
           true, 'agent'
         );
-        fetch('/api/agent/runs/' + this.runId + '/ask', {
+        fetch('/pact-api/agent/runs/' + this.runId + '/ask', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ question: q }),
@@ -1711,7 +1708,7 @@
       const wrap = document.getElementById('acAudit');
       if (!wrap || !this.runId) return;
       wrap.innerHTML = '<div class="inspector-empty">加载中…</div>';
-      const url = `/api/agent/runs/${encodeURIComponent(this.runId)}/audit` +
+      const url = `/pact-api/agent/runs/${encodeURIComponent(this.runId)}/audit` +
         (action ? `?action=${encodeURIComponent(action)}` : '');
       fetch(url)
         .then((r) => r.json())
@@ -1942,14 +1939,14 @@
 
     approvePlan() {
       if (!this.runId) return;
-      fetch('/api/agent/runs/' + this.runId + '/plan/approve', { method: 'POST' })
+      fetch('/pact-api/agent/runs/' + this.runId + '/plan/approve', { method: 'POST' })
         .then((r) => { if (!r.ok) throw r; })
         .catch((e) => this.appendSystem('批准失败：' + e.message));
     },
 
     rejectPlan() {
       if (!this.runId) return;
-      fetch('/api/agent/runs/' + this.runId + '/plan/reject', { method: 'POST' })
+      fetch('/pact-api/agent/runs/' + this.runId + '/plan/reject', { method: 'POST' })
         .then((r) => { if (!r.ok) throw r; })
         .catch((e) => this.appendSystem('拒绝失败：' + e.message));
     },
@@ -2092,7 +2089,7 @@
       if (!this.runId) return;
       if (act === 'raw') {
         // 查看原始输出：从 SQLite 拉取
-        fetch(`/api/agent/runs/${encodeURIComponent(this.runId)}/tool_calls/${encodeURIComponent(stepId)}/raw`)
+        fetch(`/pact-api/agent/runs/${encodeURIComponent(this.runId)}/tool_calls/${encodeURIComponent(stepId)}/raw`)
           .then((r) => r.json())
           .then((data) => {
             const card = this.toolCards[stepId];
@@ -2124,7 +2121,7 @@
         return;
       }
       // retry / skip
-      const url = `/api/agent/runs/${encodeURIComponent(this.runId)}/steps/${encodeURIComponent(stepId)}/${act}`;
+      const url = `/pact-api/agent/runs/${encodeURIComponent(this.runId)}/steps/${encodeURIComponent(stepId)}/${act}`;
       fetch(url, { method: 'POST' })
         .then((r) => { if (!r.ok) throw r; })
         .then(() => this.appendSystem(`步骤 ${stepId} 已${act === 'retry' ? '重试' : '跳过'}`))
@@ -2147,7 +2144,7 @@
               <span class="ai-reason-title">${num}${escapeHtml(c.title || c.category || '风险条款')}</span>
             </div>
             ${c.explanation ? `<p class="ai-reason-text">${escapeHtml(c.explanation)}</p>` : ''}
-            ${c.legal_basis ? `<p class="ai-reason-law"><i data-lucide="scale" style="width:12px;height:12px;"></i>${escapeHtml(c.legal_basis)}</p>` : ''}
+            ${c.legal_basis ? `<p class="ai-reason-law"><i data-lucide="scale" style="width:12px;height:12px;"></i>${window.LawRef ? window.LawRef.wrap(escapeHtml(c.legal_basis)) : escapeHtml(c.legal_basis)}</p>` : ''}
           </div>`;
       }).join('');
       // 结论区：仅在确实有风险结论字段时展示（OCR/抽取/检索等步骤没有这些字段）
@@ -2277,7 +2274,7 @@
               b.style.opacity = '0.5';
             });
             this.appendSystem(`审批提交中：${decision === 'approved' ? '通过' : '拒绝'}…`);
-            fetch('/api/agent/runs/' + this.runId + '/approvals/' + aid, {
+            fetch('/pact-api/agent/runs/' + this.runId + '/approvals/' + aid, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ decision }),
@@ -2341,7 +2338,7 @@
     // ============ 检查器 ============
     refreshInspectorAll() {
       if (!this.runId) return;
-      fetch('/api/agent/runs/' + this.runId)
+      fetch('/pact-api/agent/runs/' + this.runId)
         .then((r) => r.json())
         .then((data) => {
           this.state = Object.assign({}, this.state, data);
@@ -2356,7 +2353,7 @@
 
     refreshInspectorArtifacts() {
       if (!this.runId) return;
-      fetch('/api/agent/runs/' + this.runId)
+      fetch('/pact-api/agent/runs/' + this.runId)
         .then((r) => r.json())
         .then((data) => {
           this.state.artifacts = data.artifacts || [];
@@ -2437,7 +2434,7 @@
       const wrap = document.getElementById('acMemory');
       if (!wrap || !this.runId) return;
       wrap.innerHTML = '<div class="inspector-empty">加载中…</div>';
-      fetch(`/api/agent/runs/${encodeURIComponent(this.runId)}/memory?kind=${encodeURIComponent(kind)}`)
+      fetch(`/pact-api/agent/runs/${encodeURIComponent(this.runId)}/memory?kind=${encodeURIComponent(kind)}`)
         .then((r) => r.json())
         .then((data) => {
           const items = data.items || [];
@@ -2457,7 +2454,7 @@
           wrap.querySelectorAll('.mem-del').forEach((btn) => {
             btn.addEventListener('click', () => {
               const mid = btn.dataset.memId;
-              fetch(`/api/agent/runs/${encodeURIComponent(this.runId)}/memory/${encodeURIComponent(mid)}`, { method: 'DELETE' })
+              fetch(`/pact-api/agent/runs/${encodeURIComponent(this.runId)}/memory/${encodeURIComponent(mid)}`, { method: 'DELETE' })
                 .then((r) => { if (!r.ok) throw r; })
                 .then(() => this.renderMemory(kind))
                 .catch((e) => this.appendSystem('删除记忆失败：' + e.message));

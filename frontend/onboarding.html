@@ -502,7 +502,7 @@
         // 同步到数据库
         const token = localStorage.getItem('qitujianyue_token');
         if (token) {
-          await fetch('/api/user/profile', {
+          await fetch('/pact-api/user/profile', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
             body: JSON.stringify(profile),

@@ -157,16 +157,6 @@
                 </button>
               </div>
             </div>
-
-            <div class="p-4 bg-red-50 border border-red-100 rounded-xl">
-              <h4 class="font-medium text-riskHigh mb-2 flex items-center">
-                <i data-lucide="triangle-alert" class="w-5 h-5 mr-2"></i>
-                核心权益底线提示
-              </h4>
-              <ul class="text-sm text-gray-700 space-y-2 list-disc list-inside" id="bottomLineList">
-                <!-- 动态生成 -->
-              </ul>
-            </div>
           </div>
         </div>
 
@@ -218,7 +208,7 @@
       localStorage.setItem(FILE_ID_KEY, currentFileId);
 
       try {
-        const res = await fetch(`/api/report/${currentFileId}`);
+        const res = await fetch(`/pact-api/report/${currentFileId}`);
         if (!res.ok) throw new Error('加载失败');
         const report = await res.json();
         allClauses = report.clauses || [];
@@ -282,7 +272,10 @@
 
       // 通俗解读
       document.getElementById('interpretationText').textContent = c.interpretation || c.explanation || '暂无数据，请重新分析';
-      document.getElementById('legalBasisText').textContent = c.legal_basis || '暂无数据，请重新分析';
+      // 法律依据：《法名》第X条 渲染为可点击，点击弹窗展示法条原文
+      const _lbText = escapeHtml(c.legal_basis || '暂无数据，请重新分析');
+      document.getElementById('legalBasisText').innerHTML =
+        window.LawRef ? window.LawRef.wrap(_lbText) : _lbText;
 
       // 风险影响
       const impacts = c.risk_impacts && c.risk_impacts.length ? c.risk_impacts : (c.explanation ? [c.explanation] : ['暂无数据，请重新分析']);
@@ -306,12 +299,6 @@
       // 话术
       document.getElementById('conservativeScriptText').textContent = c.conservative_script || c.script || '暂无数据，请重新分析';
       document.getElementById('aggressiveScriptText').textContent = c.aggressive_script || c.suggestion || '暂无数据，请重新分析';
-
-      // 底线
-      const bottomLines = c.bottom_line && c.bottom_line.length ? c.bottom_line : ['暂无数据，请重新分析'];
-      document.getElementById('bottomLineList').innerHTML = bottomLines.map(b =>
-        `<li>${escapeHtml(b)}</li>`
-      ).join('');
 
       // 上下条导航
       renderPrevNext(c.id);
@@ -400,19 +387,38 @@
     }
 
     function copyText(elementId) {
-      const text = document.getElementById(elementId).textContent;
-      navigator.clipboard.writeText(text).then(() => {
-        alert('话术已复制到剪贴板');
-      }).catch(() => {
-        // 降级方案
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        alert('话术已复制到剪贴板');
-      });
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const text = el.textContent;
+      const done = () => alert('话术已复制到剪贴板');
+      // http 环境下 navigator.clipboard 不可用（非安全上下文），必须降级到 execCommand
+      const fallback = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-1000px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, ta.value.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (ok) {
+            done();
+          } else {
+            window.prompt('当前浏览器禁止自动复制，请手动复制以下内容：', text);
+          }
+        } catch (e) {
+          window.prompt('当前浏览器禁止自动复制，请手动复制以下内容：', text);
+        }
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done).catch(fallback);
+      } else {
+        fallback();
+      }
     }
 
     function escapeHtml(str) {
@@ -421,7 +427,8 @@
       return div.innerHTML;
     }
   </script>
-  <script src="nav.js"></script>
+  <script src="law-popup.js?v=1"></script>
+  <script src="nav.js?v=10"></script>
   <script>
     window.__SIDEBAR_CONFIG__ = {
       title: '功能中心',
@@ -452,7 +459,7 @@
       if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   </script>
-  <script src="sidebar.js?v=9"></script>
+  <script src="sidebar.js?v=10"></script>
   <script>LucideIcon.init();</script>
 </body>
 </html>

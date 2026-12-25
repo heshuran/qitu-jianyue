@@ -1,4 +1,4 @@
-/* 启途鉴约 · 全局导航栏组件 v3
+﻿/* 启途鉴约 · 全局导航栏组件 v3
  * 菜单：首页 | 工作台▾ | 功能中心▾ | 法律知识库▾
  * 右上角：主题切换 + 头像下拉（个人资料/我的报告/偏好设置/退出登录）
  * 样式：蓝紫渐变科技感，固定顶部+流光线条
@@ -30,11 +30,16 @@
       label: '法律知识库', key: 'library',
       children: [
         { label: '知识库首页', href: 'law-library.html', icon: 'book' },
-        { label: '劳动合同法', href: 'law-library.html?cat=劳动合同法', icon: 'scale' },
         { label: '民法典', href: 'law-library.html?cat=民法典', icon: 'info' },
+        { label: '劳动法', href: 'law-library.html?cat=劳动法', icon: 'scale' },
+        { label: '劳动合同法', href: 'law-library.html?cat=劳动合同法', icon: 'scale' },
         { label: '社会保险法', href: 'law-library.html?cat=社会保险法', icon: 'shield' },
-        { label: '司法解释', href: 'law-library.html?cat=司法解释', icon: 'list' },
-        { label: '地方规定', href: 'law-library.html?cat=地方规定', icon: 'info' },
+        { label: '劳动争议调解仲裁法', href: 'law-library.html?cat=劳动争议调解仲裁法', icon: 'scale' },
+        { label: '劳动合同法实施条例', href: 'law-library.html?cat=劳动合同法实施条例', icon: 'doc' },
+        { label: '职工带薪年休假条例', href: 'law-library.html?cat=职工带薪年休假条例', icon: 'doc' },
+        { label: '工资支付暂行规定', href: 'law-library.html?cat=工资支付暂行规定', icon: 'doc' },
+        { label: '女职工劳动保护特别规定', href: 'law-library.html?cat=女职工劳动保护特别规定', icon: 'shield' },
+        { label: '最高人民法院劳动争议司法解释', href: 'law-library.html?cat=最高人民法院劳动争议司法解释', icon: 'list' },
       ]
     },
   ];
@@ -268,7 +273,7 @@
         const token = localStorage.getItem(TOKEN_KEY);
         // keepalive: true 让请求在页面卸载后仍能送达，不阻塞导航，避免 ERR_ABORTED
         if (token) {
-          fetch('/api/auth/logout', {
+          fetch('/pact-api/auth/logout', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
             keepalive: true,

@@ -99,6 +99,7 @@ def query(
     collection_name: str,
     query_text: str,
     n_results: int = 5,
+    where: Optional[Dict] = None,
 ) -> List[Dict]:
     """向量检索：返回最相似的 n 条文档。
 
@@ -106,6 +107,7 @@ def query(
         collection_name: collection 名
         query_text: 查询文本
         n_results: 返回条数
+        where: 元数据过滤条件（Chroma where 语法），如 {"group": "labor"}
 
     Returns:
         [{"document": str, "metadata": dict, "distance": float}]
@@ -118,6 +120,7 @@ def query(
     result = collection.query(
         query_embeddings=[query_embedding],
         n_results=min(n_results, collection.count()),
+        where=where,
         include=["documents", "metadatas", "distances"],
     )
 
@@ -137,3 +140,13 @@ def count(collection_name: str) -> int:
         return get_collection(collection_name).count()
     except Exception:
         return 0
+
+
+def reset_collection(collection_name: str) -> None:
+    """删除并重建 collection（法条库扩容后清空重建用）。"""
+    client = _get_chroma()
+    try:
+        client.delete_collection(collection_name)
+    except Exception as e:
+        logger.warning("删除 collection %s 失败：%s", collection_name, e)
+    client.get_or_create_collection(name=collection_name, metadata={"hnsw:space": "cosine"})

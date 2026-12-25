@@ -115,12 +115,8 @@ A: 把法律全文 txt（每条以"第X条"开头）放进 `data/laws/`，删除
 
 ## 技术栈
 
-Python 3.10、FastAPI、Uvicorn、通义千问 qwen-max（DashScope 兼容接口，embedding: text-embedding-v3）、ChromaDB、百度 OCR、python-docx、PyMuPDF、原生 HTML/CSS/JS、Tailwind CSS、SQLite、Nginx
+FastAPI + SQLite + ChromaDB + 通义千问（qwen-plus / text-embedding-v3）+ 原生 HTML/JS + Tailwind CSS
 
 ## 免责声明
 
 本平台提供的建议仅供参考，不构成法律意见。具体法律问题请咨询专业律师。
-
-## 在线体验
-
-http://8.141.97.243/

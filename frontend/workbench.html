@@ -134,8 +134,8 @@
       ],
     };
   </script>
-  <script src="nav.js?v=9"></script>
-  <script src="sidebar.js?v=9"></script>
+  <script src="nav.js?v=10"></script>
+  <script src="sidebar.js?v=10"></script>
   <script>
     /* 工作台首页：拉取最近 Run 列表与统计 */
     (function () {
@@ -182,7 +182,7 @@
         stopped: 'text-gray-500',
       };
 
-      fetch('/api/agent/runs?limit=10', { headers: authHeader() })
+      fetch('/pact-api/agent/runs?limit=10', { headers: authHeader() })
         .then(r => r.json())
         .then(data => {
           const items = data.items || [];

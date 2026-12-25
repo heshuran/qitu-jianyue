@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8">
@@ -173,7 +173,7 @@
       }
       localStorage.setItem(FILE_ID_KEY, fileId);
       try {
-        const res = await fetch(`/api/report/${fileId}`);
+        const res = await fetch(`/pact-api/report/${fileId}`);
         if (!res.ok) throw new Error('加载报告失败');
         const report = await res.json();
         if (!report.clauses || !report.clauses.length) {
@@ -415,7 +415,7 @@
     }
   </script>
   </div><!-- /main-content -->
-  <script src="nav.js"></script>
+  <script src="nav.js?v=10"></script>
   <script>
     window.__SIDEBAR_CONFIG__ = {
       title: '功能中心',
@@ -433,7 +433,7 @@
       ],
     };
   </script>
-  <script src="sidebar.js?v=9"></script>
+  <script src="sidebar.js?v=10"></script>
   <script>LucideIcon.init();</script>
 </body>
 </html>
